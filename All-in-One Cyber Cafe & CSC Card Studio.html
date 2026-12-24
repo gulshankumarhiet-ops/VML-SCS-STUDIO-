@@ -1,0 +1,2050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All-in-One Cyber Cafe &amp; CSC Card Studio</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Font: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- PDF.js CDN -->
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <!-- jsPDF CDN -->
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root {
+            --print-offset-x: 0mm;
+            --print-offset-y: 0mm;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #0f172a;
+            color: #f8fafc;
+            margin: 0;
+            padding: 12px 8px 48px;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+        @media (min-width: 640px) {
+            body { padding: 20px 16px 56px; }
+        }
+        .sr-only {
+            position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+            overflow: hidden; clip: rect(0,0,0,0); border: 0;
+        }
+        .top-tabs::-webkit-scrollbar { display: none; }
+        .top-tabs { scrollbar-width: none; }
+
+        /* Standard CR80 PVC Card Aspect Ratio (85.60 mm x 53.98 mm) */
+        .pvc-card-box {
+            aspect-ratio: 85.60 / 53.98;
+            width: 50%;
+            min-width: 0;
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            overflow: hidden;
+            padding: 0;
+            margin: 0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+        }
+        .pvc-card-box canvas,
+        .pvc-card-box img {
+            width: 100% !important;
+            height: 100% !important;
+            display: block !important;
+            object-fit: fill !important;
+        }
+
+        /* Accordion styling */
+        details.acc summary { list-style: none; }
+        details.acc summary::-webkit-details-marker { display: none; }
+        details.acc .chev { transition: transform 0.15s ease; }
+        details.acc[open] .chev { transform: rotate(180deg); }
+
+        /* Background color swatches */
+        .swatch {
+            width: 28px;
+            height: 28px;
+            border-radius: 999px;
+            border: 2px solid #475569;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.65rem;
+            transition: transform 0.12s ease, border-color 0.12s ease;
+        }
+        .swatch:active { transform: scale(0.92); }
+        .swatch.active {
+            border-color: #f59e0b;
+            box-shadow: 0 0 0 2px #f59e0b66;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: #f59e0b;
+            cursor: pointer;
+        }
+
+        /* Dedicated Print Sheet (visible only when printing) */
+        #print-sheet { display: none; }
+        @media print {
+            @page { margin: 0; }
+            html, body {
+                background: #fff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                height: auto !important;
+            }
+            #app-container, .no-print, #password-modal, #image-preview-modal, #toast-box, #btn-scroll-top {
+                display: none !important;
+            }
+            #print-sheet {
+                display: flex !important;
+                flex-direction: column !important;
+                justify-content: center !important;
+                align-items: center !important;
+                width: 100% !important;
+                background: #fff !important;
+                transform: translate(var(--print-offset-x, 0mm), var(--print-offset-y, 0mm)) !important;
+            }
+            #print-sheet .print-cards-row {
+                display: flex !important;
+                flex-direction: row !important;
+                flex-wrap: nowrap !important;
+                justify-content: center !important;
+                align-items: center !important;
+            }
+            #print-sheet .print-card-img {
+                width: 85.60mm !important;
+                height: 53.98mm !important;
+                object-fit: fill !important;
+                border: 0.35pt solid #9ca3af !important;
+                border-radius: 2mm !important;
+                background: #fff !important;
+                display: block !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            #print-sheet .print-cr80-footer {
+                display: block !important;
+                margin-top: 3mm !important;
+                font-size: 7.5pt !important;
+                color: #4b5563 !important;
+                text-align: center !important;
+            }
+            #print-sheet .print-passport-img { display: none !important; }
+            body.print-paper #print-sheet { padding-top: 15mm !important; }
+            body.print-paper #print-sheet .print-cards-row { gap: 3mm !important; }
+            body.print-pvc #print-sheet { padding: 2mm !important; }
+            body.print-pvc #print-sheet .print-cards-row { gap: 2mm !important; }
+            body.print-passport #print-sheet { display: block !important; padding: 0 !important; }
+            body.print-passport #print-sheet .print-cards-row,
+            body.print-passport #print-sheet .print-cr80-footer,
+            body.print-passport #print-sheet .print-card-img { display: none !important; }
+            body.print-passport #print-sheet .print-passport-img {
+                display: block !important;
+                width: 100% !important;
+                height: auto !important;
+                margin: 0 auto !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app-container" class="max-w-3xl mx-auto bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-3.5 sm:p-6">
+        <!-- Studio Header Banner -->
+        <header class="no-print bg-gradient-to-r from-amber-500 via-amber-600 to-orange-600 text-slate-950 rounded-xl p-3.5 sm:p-4 mb-3.5 flex items-center justify-between gap-3 shadow-lg">
+            <div>
+                <h1 class="text-base sm:text-xl font-extrabold tracking-tight leading-tight">
+                    All-in-One Cyber Cafe &amp; CSC Card Studio
+                </h1>
+                <p class="text-[11px] sm:text-xs text-amber-950/90 font-semibold mt-0.5">
+                    Aadhaar &bull; Voter ID &bull; PAN &bull; Ayushman/ABHA &bull; e-Shram/DL &bull; Passport Photo &bull; KB Compressor &bull; PDF Tools
+                </p>
+            </div>
+            <span class="bg-slate-950/20 border border-slate-950/20 px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap shrink-0 text-slate-950">
+                <i class="fa-solid fa-shield-halved mr-1"></i>100% Private
+            </span>
+        </header>
+
+        <!-- Primary Top-Level Navigation Tabs -->
+        <nav class="top-tabs no-print flex flex-nowrap overflow-x-auto gap-1.5 pb-2.5 mb-3.5 border-b border-slate-800" aria-label="Studio tools">
+            <button type="button" class="top-tab shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-bold transition bg-amber-500 text-slate-950 border-amber-500 shadow-sm" data-tab="cards">
+                <i class="fa-regular fa-id-card"></i> Card Cutter
+            </button>
+            <button type="button" class="top-tab shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-bold transition bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700" data-tab="passport">
+                <i class="fa-solid fa-camera"></i> Passport Photo
+            </button>
+            <button type="button" class="top-tab shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-bold transition bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700" data-tab="compressor">
+                <i class="fa-solid fa-minimize"></i> KB Compressor
+            </button>
+            <button type="button" class="top-tab shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-bold transition bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700" data-tab="merge">
+                <i class="fa-solid fa-file-pdf"></i> Image to PDF / Merge
+            </button>
+            <button type="button" class="top-tab shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-bold transition bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700" data-tab="unlock">
+                <i class="fa-solid fa-unlock-keyhole"></i> PDF Unlock Saver
+            </button>
+        </nav>
+
+        <!-- ==================== TAB 1: CARD CUTTER ==================== -->
+        <section id="tab-cards" class="studio-tab">
+            <!-- Card Mode Pills -->
+            <div class="pill-bar no-print flex flex-wrap justify-center gap-1.5 mb-3" role="group" aria-label="Card type mode">
+                <button type="button" class="mode-pill px-3 py-1.5 rounded-full border text-xs font-semibold transition bg-amber-500 text-slate-950 border-amber-500 shadow-sm" data-mode="auto">
+                    <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Auto Detect
+                </button>
+                <button type="button" class="mode-pill px-3 py-1.5 rounded-full border text-xs font-semibold transition bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700" data-mode="aadhaar">Aadhaar Card</button>
+                <button type="button" class="mode-pill px-3 py-1.5 rounded-full border text-xs font-semibold transition bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700" data-mode="voter">Voter ID (e-EPIC)</button>
+                <button type="button" class="mode-pill px-3 py-1.5 rounded-full border text-xs font-semibold transition bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700" data-mode="pan">PAN Card</button>
+                <button type="button" class="mode-pill px-3 py-1.5 rounded-full border text-xs font-semibold transition bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700" data-mode="ayushman">Ayushman / ABHA</button>
+                <button type="button" class="mode-pill px-3 py-1.5 rounded-full border text-xs font-semibold transition bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700" data-mode="eshram">e-Shram / DL / RC</button>
+            </div>
+
+            <!-- Upload Dropzone -->
+            <div id="drop-zone" class="no-print border-2 border-dashed border-slate-700 bg-slate-800/60 rounded-xl p-4 mb-3 text-center transition">
+                <div class="flex flex-wrap items-center justify-center gap-2">
+                    <label for="pdfInput" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold cursor-pointer active:scale-95 transition">
+                        <i class="fa-solid fa-file-pdf"></i> Select PDF
+                    </label>
+                    <input id="pdfInput" type="file" accept=".pdf,application/pdf" class="sr-only">
+                    <label for="photoInput" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold cursor-pointer active:scale-95 transition">
+                        <i class="fa-solid fa-image"></i> Upload Photo (JPG / PNG)
+                    </label>
+                    <input id="photoInput" type="file" accept="image/*" class="sr-only">
+                </div>
+                <p class="text-[11px] text-slate-400 mt-2">
+                    Drag &amp; drop e-Aadhaar, e-EPIC, e-PAN, Ayushman/ABHA, e-Shram, DL/RC PDF or photo &bull; Exact CR80 (85.60 × 53.98 mm)
+                </p>
+                <div class="flex flex-wrap justify-center gap-x-3 gap-y-1.5 mt-2.5 text-xs font-semibold">
+                    <button type="button" id="btn-sample-aadhaar" class="text-amber-400 hover:underline"><i class="fa-regular fa-eye mr-1"></i>Aadhaar Sample</button>
+                    <button type="button" id="btn-sample-voter" class="text-emerald-400 hover:underline"><i class="fa-regular fa-eye mr-1"></i>Voter ID Sample</button>
+                    <button type="button" id="btn-sample-pan" class="text-sky-400 hover:underline"><i class="fa-regular fa-eye mr-1"></i>PAN Sample</button>
+                    <button type="button" id="btn-sample-ayushman" class="text-orange-400 hover:underline"><i class="fa-regular fa-eye mr-1"></i>Ayushman Sample</button>
+                    <button type="button" id="btn-sample-eshram" class="text-purple-400 hover:underline"><i class="fa-regular fa-eye mr-1"></i>e-Shram/DL Sample</button>
+                </div>
+            </div>
+
+            <!-- Side-by-Side CR80 Card Preview -->
+            <div class="bg-slate-800/50 border border-slate-700/80 rounded-xl p-2.5 sm:p-3.5 mb-3">
+                <div class="text-center mb-2">
+                    <span id="detected-badge" class="hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                        <i class="fa-solid fa-circle-check"></i>
+                        <span id="detected-badge-text">Auto-Detected</span>
+                    </span>
+                </div>
+                <div class="flex flex-row flex-nowrap gap-1.5 sm:gap-2.5 w-full">
+                    <div class="pvc-card-box"><canvas id="front-canvas" aria-label="Front Card Preview"></canvas></div>
+                    <div class="pvc-card-box"><canvas id="back-canvas" aria-label="Back Card Preview"></canvas></div>
+                </div>
+                <p id="preview-status" class="text-[11px] text-center text-slate-400 mt-2">
+                    Upload a card PDF/photo or click any Sample button above.
+                </p>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="no-print flex flex-wrap items-center justify-center gap-2 mb-3">
+                <button type="button" id="btn-print-paper" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 transition" disabled>
+                    <i class="fa-solid fa-print"></i> Print Paper
+                </button>
+                <button type="button" id="btn-print-pvc" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 transition" disabled>
+                    <i class="fa-regular fa-id-card"></i> Print PVC
+                </button>
+                <button type="button" id="btn-save-pdf" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 transition" disabled>
+                    <i class="fa-solid fa-file-arrow-down"></i> Save PDF
+                </button>
+                <button type="button" id="btn-download" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 transition" disabled>
+                    <i class="fa-solid fa-download"></i> Download PNG
+                </button>
+                <button type="button" id="btn-card-share" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 transition" disabled>
+                    <i class="fa-solid fa-share-nodes"></i> Share / Save to Gallery
+                </button>
+                <button type="button" id="btn-delete" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 transition" disabled>
+                    <i class="fa-solid fa-trash-can"></i> Delete
+                </button>
+            </div>
+
+            <!-- Collapsible: Enhance Card Quality -->
+            <details class="acc no-print border border-slate-700/80 rounded-xl mb-2.5 overflow-hidden bg-slate-800/40">
+                <summary class="flex items-center justify-between px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700/80 text-xs font-bold cursor-pointer">
+                    <span><i class="fa-solid fa-sliders text-amber-400 mr-2"></i>Enhance Card Quality</span>
+                    <i class="fa-solid fa-chevron-down chev text-slate-400"></i>
+                </summary>
+                <div class="p-3.5 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <div class="flex justify-between text-xs font-semibold text-slate-300 mb-1"><span>Brightness</span><span id="val-brightness">100%</span></div>
+                        <input id="slider-brightness" type="range" min="60" max="150" value="100">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs font-semibold text-slate-300 mb-1"><span>Contrast</span><span id="val-contrast">100%</span></div>
+                        <input id="slider-contrast" type="range" min="60" max="150" value="100">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs font-semibold text-slate-300 mb-1"><span>Sharpness</span><span id="val-sharpness">0%</span></div>
+                        <input id="slider-sharpness" type="range" min="0" max="100" value="0">
+                    </div>
+                    <div class="sm:col-span-3 flex justify-end">
+                        <button type="button" id="btn-reset-enhance" class="px-3 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-semibold">Reset</button>
+                    </div>
+                </div>
+            </details>
+
+            <!-- Collapsible: Print Margin / Offset Adjuster -->
+            <details class="acc no-print border border-slate-700/80 rounded-xl mb-2.5 overflow-hidden bg-slate-800/40">
+                <summary class="flex items-center justify-between px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700/80 text-xs font-bold cursor-pointer">
+                    <span><i class="fa-solid fa-arrows-up-down-left-right text-amber-400 mr-2"></i>Print Margin / Offset Adjuster (PVC Tray)</span>
+                    <i class="fa-solid fa-chevron-down chev text-slate-400"></i>
+                </summary>
+                <div class="p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <div class="flex justify-between text-xs font-semibold text-slate-300 mb-1"><span>Horizontal Offset (X)</span><span id="val-offset-x">0 mm</span></div>
+                        <input id="card-offset-x" type="range" min="-5" max="5" step="0.5" value="0">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs font-semibold text-slate-300 mb-1"><span>Vertical Offset (Y)</span><span id="val-offset-y">0 mm</span></div>
+                        <input id="card-offset-y" type="range" min="-5" max="5" step="0.5" value="0">
+                    </div>
+                    <div class="sm:col-span-2 flex justify-end">
+                        <button type="button" id="btn-reset-offset" class="px-3 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-semibold">Reset Offset</button>
+                    </div>
+                </div>
+            </details>
+
+            <!-- Collapsible: Card Text (Select & Copy) -->
+            <details class="acc no-print border border-slate-700/80 rounded-xl overflow-hidden bg-slate-800/40">
+                <summary class="flex items-center justify-between px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700/80 text-xs font-bold cursor-pointer">
+                    <span><i class="fa-regular fa-copy text-emerald-400 mr-2"></i>Card Text (Select &amp; Copy)</span>
+                    <i class="fa-solid fa-chevron-down chev text-slate-400"></i>
+                </summary>
+                <div class="p-3.5">
+                    <p id="card-text-hint" class="text-[11px] text-slate-400 mb-2">Upload a PDF to extract selectable text from the card.</p>
+                    <textarea id="extracted-text-area" rows="4" class="w-full p-2.5 border border-slate-700 rounded-lg text-xs font-mono bg-slate-950 text-slate-100 focus:outline-none focus:border-amber-500" placeholder="Extracted text will appear here..."></textarea>
+                    <div class="flex justify-end mt-2">
+                        <button type="button" id="btn-copy-text" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold disabled:opacity-40" disabled>
+                            <i class="fa-regular fa-copy"></i> <span id="copy-btn-label">Copy All Text</span>
+                        </button>
+                    </div>
+                </div>
+            </details>
+        </section>
+
+        <!-- ==================== TAB 2: PASSPORT PHOTO MAKER ==================== -->
+        <section id="tab-passport" class="studio-tab hidden">
+            <!-- Upload Box -->
+            <div class="no-print border-2 border-dashed border-slate-700 bg-slate-800/60 rounded-xl p-4 mb-3 text-center">
+                <div class="flex flex-wrap items-center justify-center gap-2">
+                    <label for="passportPhotoInput" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold cursor-pointer active:scale-95 transition">
+                        <i class="fa-solid fa-camera"></i> Upload Passport Photo
+                    </label>
+                    <input id="passportPhotoInput" type="file" accept="image/*" class="sr-only">
+                    <button type="button" id="btn-sample-passport" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs sm:text-sm font-bold active:scale-95 transition">
+                        <i class="fa-regular fa-eye"></i> Try Passport Sample
+                    </button>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-2">
+                    Ultra-HD 300 DPI &bull; Strictly <strong class="text-amber-400">6 photos per row on A4</strong> (2480 × 3508 px) &bull; AI Auto Remove BG &amp; Color Change
+                </p>
+            </div>
+
+            <!-- Passport Controls Panel -->
+            <div class="no-print bg-slate-800/50 border border-slate-700/80 rounded-xl p-3 sm:p-4 mb-3 space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-200 mb-1.5">Photo Size Preset</label>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" class="pp-size-btn px-2.5 py-1.5 rounded-full border text-xs font-semibold bg-amber-500 text-slate-950 border-amber-500" data-size="standard">Standard (35×45 mm)</button>
+                            <button type="button" class="pp-size-btn px-2.5 py-1.5 rounded-full border text-xs font-semibold bg-slate-800 text-slate-200 border-slate-600" data-size="stamp">Stamp (20×25 mm)</button>
+                            <button type="button" class="pp-size-btn px-2.5 py-1.5 rounded-full border text-xs font-semibold bg-slate-800 text-slate-200 border-slate-600" data-size="joint">Joint Photo</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-200 mb-1.5">Sheet Layout (300 DPI)</label>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" class="pp-sheet-btn px-2.5 py-1.5 rounded-full border text-xs font-semibold bg-amber-500 text-slate-950 border-amber-500" data-sheet="a4">A4 (6/row)</button>
+                            <button type="button" class="pp-sheet-btn px-2.5 py-1.5 rounded-full border text-xs font-semibold bg-slate-800 text-slate-200 border-slate-600" data-sheet="4x6">4×6 Inch</button>
+                            <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 ml-2 cursor-pointer">
+                                <input id="pp-border-toggle" type="checkbox" checked class="accent-amber-500"> Cutting Border
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Count Selector -->
+                <div class="pt-2.5 border-t border-slate-700/80">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                        <span class="text-xs font-bold text-slate-200">Number of Photos</span>
+                        <div class="flex items-center gap-1.5 text-xs font-semibold text-slate-300">
+                            <span>Custom:</span>
+                            <input id="passport-count-input" type="number" min="1" max="48" value="12" class="w-16 px-2 py-1 border border-slate-600 rounded-lg text-xs text-center font-bold bg-slate-950 text-white">
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" class="pp-count-btn px-3 py-1 rounded-full border text-xs font-bold bg-slate-800 text-slate-200 border-slate-600" data-count="6">6</button>
+                        <button type="button" class="pp-count-btn px-3 py-1 rounded-full border text-xs font-bold bg-amber-500 text-slate-950 border-amber-500" data-count="12">12</button>
+                        <button type="button" class="pp-count-btn px-3 py-1 rounded-full border text-xs font-bold bg-slate-800 text-slate-200 border-slate-600" data-count="18">18</button>
+                        <button type="button" class="pp-count-btn px-3 py-1 rounded-full border text-xs font-bold bg-slate-800 text-slate-200 border-slate-600" data-count="24">24</button>
+                        <button type="button" class="pp-count-btn px-3 py-1 rounded-full border text-xs font-bold bg-slate-800 text-slate-200 border-slate-600" data-count="30">30</button>
+                        <button type="button" class="pp-count-btn px-3 py-1 rounded-full border text-xs font-bold bg-slate-800 text-slate-200 border-slate-600" data-count="36">36</button>
+                    </div>
+                </div>
+
+                <!-- AI Auto Remove BG & Color Change -->
+                <div class="pt-2.5 border-t border-slate-700/80">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-xs font-bold text-slate-200">AI Auto Remove BG &amp; Color Change</span>
+                            <span id="pp-ai-badge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+                                <i class="fa-solid fa-spinner fa-spin" id="pp-ai-badge-icon"></i>
+                                <span id="pp-ai-badge-text">AI model loading...</span>
+                            </span>
+                        </div>
+                        <label class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-200 cursor-pointer">
+                            <input id="pp-remove-bg-toggle" type="checkbox" class="accent-emerald-500"> Auto Remove BG
+                        </label>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 mb-2.5">
+                        <select id="pp-bg-engine" class="px-2.5 py-1.5 border border-slate-600 rounded-lg text-[11px] font-semibold bg-slate-950 text-slate-100" aria-label="Background removal engine">
+                            <option value="ai" selected>AI Portrait Model (Recommended)</option>
+                            <option value="bfs">Fast Color Cutout (Offline)</option>
+                        </select>
+                        <button type="button" id="btn-pp-ai-remove" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold active:scale-95 transition">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> AI Auto Remove BG
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <button type="button" class="swatch pp-bg-btn active" data-bg="original" title="Original" style="background:linear-gradient(135deg,#64748b,#334155);"><i class="fa-solid fa-ban text-white"></i></button>
+                        <button type="button" class="swatch pp-bg-btn" data-bg="#ffffff" title="White" style="background:#ffffff;"></button>
+                        <button type="button" class="swatch pp-bg-btn" data-bg="#93c5fd" title="Light Blue" style="background:#93c5fd;"></button>
+                        <button type="button" class="swatch pp-bg-btn" data-bg="#38bdf8" title="Sky Blue" style="background:#38bdf8;"></button>
+                        <button type="button" class="swatch pp-bg-btn" data-bg="#1d4ed8" title="Passport Blue" style="background:#1d4ed8;"></button>
+                        <button type="button" class="swatch pp-bg-btn" data-bg="#dc2626" title="Red" style="background:#dc2626;"></button>
+                        <button type="button" class="swatch pp-bg-btn" data-bg="#e5e7eb" title="Light Grey" style="background:#e5e7eb;"></button>
+                        <input id="pp-bg-custom" type="color" value="#93c5fd" title="Custom Color" class="w-7 h-7 rounded-full border border-slate-500 cursor-pointer bg-slate-900 p-0">
+                        <span id="pp-bg-label" class="text-xs text-slate-400 font-semibold">Original</span>
+                    </div>
+                    <div id="pp-bg-controls" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2.5 pt-2.5 border-t border-dashed border-slate-700">
+                        <div>
+                            <div class="flex justify-between text-xs font-semibold text-slate-300 mb-1"><span>BG Tolerance (Offline)</span><span id="val-pp-bg-tol">42</span></div>
+                            <input id="pp-bg-tol" type="range" min="10" max="110" value="42">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs font-semibold text-slate-300 mb-1"><span>Edge Smoothness</span><span id="val-pp-bg-feather">2</span></div>
+                            <input id="pp-bg-feather" type="range" min="0" max="5" value="2">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Name & Date of Photo (DOP) Stamp -->
+                <div class="pt-2.5 border-t border-slate-700/80">
+                    <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-200 cursor-pointer">
+                        <input id="pp-stamp-toggle" type="checkbox" class="accent-amber-500">
+                        <span>Add Name &amp; Date of Photo (DOP) Stamp Below Photo</span>
+                    </label>
+                    <div id="pp-stamp-fields" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
+                        <input id="pp-stamp-name" type="text" placeholder="Candidate Name (e.g. RAHUL KUMAR)" class="w-full px-3 py-1.5 border border-slate-600 rounded-lg text-xs bg-slate-950 text-white">
+                        <input id="pp-stamp-date" type="text" placeholder="Date of Photo (e.g. 24-12-2026)" class="w-full px-3 py-1.5 border border-slate-600 rounded-lg text-xs bg-slate-950 text-white">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Passport Preview -->
+            <div class="bg-slate-800/50 border border-slate-700/80 rounded-xl p-2.5 sm:p-4 mb-3">
+                <canvas id="passport-preview-canvas" width="620" height="877" class="max-w-full h-auto block mx-auto bg-white border border-slate-600 rounded shadow-md" aria-label="Passport Sheet Preview"></canvas>
+                <p id="passport-status" class="text-[11px] text-center text-slate-400 mt-2">
+                    Upload a photo or click "Try Passport Sample" to build a 300 DPI Ultra-HD sheet.
+                </p>
+            </div>
+
+            <!-- Passport Actions -->
+            <div class="no-print flex flex-wrap items-center justify-center gap-2 mb-3">
+                <button type="button" id="btn-pp-print" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold disabled:opacity-40 active:scale-95 transition" disabled>
+                    <i class="fa-solid fa-print"></i> Print Sheet
+                </button>
+                <button type="button" id="btn-pp-pdf" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold disabled:opacity-40 active:scale-95 transition" disabled>
+                    <i class="fa-solid fa-file-arrow-down"></i> Save PDF
+                </button>
+                <button type="button" id="btn-pp-download" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold disabled:opacity-40 active:scale-95 transition" disabled>
+                    <i class="fa-solid fa-download"></i> Download Ultra-HD PNG
+                </button>
+                <button type="button" id="btn-pp-share" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold disabled:opacity-40 active:scale-95 transition" disabled>
+                    <i class="fa-solid fa-share-nodes"></i> Share / Save to Gallery
+                </button>
+                <button type="button" id="btn-pp-clear" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold disabled:opacity-40 active:scale-95 transition" disabled>
+                    <i class="fa-solid fa-trash-can"></i> Clear
+                </button>
+            </div>
+
+            <!-- Auto HD Enhance Collapsible -->
+            <details class="acc no-print border border-slate-700/80 rounded-xl overflow-hidden bg-slate-800/40">
+                <summary class="flex items-center justify-between px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700/80 text-xs font-bold cursor-pointer">
+                    <span><i class="fa-solid fa-wand-magic-sparkles text-amber-400 mr-2"></i>Auto HD Photo Enhance</span>
+                    <i class="fa-solid fa-chevron-down chev text-slate-400"></i>
+                </summary>
+                <div class="p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <div class="flex justify-between text-xs font-semibold text-slate-300 mb-1"><span>Brightness</span><span id="val-pp-brightness">108%</span></div>
+                        <input id="pp-brightness" type="range" min="60" max="150" value="108">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs font-semibold text-slate-300 mb-1"><span>Contrast</span><span id="val-pp-contrast">112%</span></div>
+                        <input id="pp-contrast" type="range" min="60" max="150" value="112">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs font-semibold text-slate-300 mb-1"><span>Saturation</span><span id="val-pp-saturation">106%</span></div>
+                        <input id="pp-saturation" type="range" min="50" max="160" value="106">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs font-semibold text-slate-300 mb-1"><span>Sharpness</span><span id="val-pp-sharpness">35%</span></div>
+                        <input id="pp-sharpness" type="range" min="0" max="100" value="35">
+                    </div>
+                    <div class="sm:col-span-2 flex justify-end gap-2">
+                        <button type="button" id="btn-pp-auto-enhance" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Auto Enhance</button>
+                        <button type="button" id="btn-pp-reset-enhance" class="px-3 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-semibold">Reset</button>
+                    </div>
+                </div>
+            </details>
+        </section>
+
+        <!-- ==================== TAB 3: KB COMPRESSOR ==================== -->
+        <section id="tab-compressor" class="studio-tab hidden">
+            <div class="border-2 border-dashed border-slate-700 bg-slate-800/60 rounded-xl p-4 mb-3 text-center">
+                <label for="compInput" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold cursor-pointer active:scale-95 transition">
+                    <i class="fa-solid fa-upload"></i> Upload Photo / Signature (JPG / PNG)
+                </label>
+                <input id="compInput" type="file" accept="image/*" class="sr-only">
+                <p class="text-[11px] text-slate-400 mt-2">Binary-search JPEG compressor for SSC, UPSC, Railway, PAN &amp; Passport govt forms</p>
+            </div>
+
+            <div class="bg-slate-800/50 border border-slate-700/80 rounded-xl p-3.5 mb-3">
+                <span class="block text-xs font-bold text-slate-200 mb-1.5">Target Size Preset</span>
+                <div class="flex flex-wrap gap-1.5 mb-3">
+                    <button type="button" class="comp-preset-btn px-3 py-1 rounded-full border text-xs font-semibold bg-amber-500 text-slate-950 border-amber-500" data-kb="45">Photo (20–50 KB)</button>
+                    <button type="button" class="comp-preset-btn px-3 py-1 rounded-full border text-xs font-semibold bg-slate-800 text-slate-200 border-slate-600" data-kb="18">Signature (10–20 KB)</button>
+                    <button type="button" class="comp-preset-btn px-3 py-1 rounded-full border text-xs font-semibold bg-slate-800 text-slate-200 border-slate-600" data-kb="100">Document (100 KB)</button>
+                    <button type="button" class="comp-preset-btn px-3 py-1 rounded-full border text-xs font-semibold bg-slate-800 text-slate-200 border-slate-600" data-kb="200">HD Form (200 KB)</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-3">
+                    <div>
+                        <div class="flex justify-between text-xs font-semibold text-slate-300 mb-1"><span>Target Max KB</span><span id="val-comp-kb">45 KB</span></div>
+                        <input id="comp-target-kb" type="number" min="5" max="2048" value="45" class="w-full px-2.5 py-1.5 border border-slate-600 rounded-lg text-xs bg-slate-950 text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Max Width (px, optional)</label>
+                        <input id="comp-max-w" type="number" min="50" max="4000" placeholder="Auto" class="w-full px-2.5 py-1.5 border border-slate-600 rounded-lg text-xs bg-slate-950 text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Max Height (px, optional)</label>
+                        <input id="comp-max-h" type="number" min="50" max="4000" placeholder="Auto" class="w-full px-2.5 py-1.5 border border-slate-600 rounded-lg text-xs bg-slate-950 text-white">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5 mb-3">
+                    <div class="bg-slate-950/60 border border-slate-700 rounded-lg p-2.5 text-center">
+                        <div class="text-[11px] font-semibold text-slate-400">Original Size</div>
+                        <div id="comp-orig-size" class="text-base font-extrabold text-white">—</div>
+                    </div>
+                    <div class="bg-slate-950/60 border border-slate-700 rounded-lg p-2.5 text-center">
+                        <div class="text-[11px] font-semibold text-slate-400">Compressed Size</div>
+                        <div id="comp-new-size" class="text-base font-extrabold text-emerald-400">—</div>
+                    </div>
+                </div>
+                <img id="comp-preview-img" alt="Compressed preview" class="hidden max-w-full max-h-64 mx-auto rounded-lg border border-slate-600">
+                <p id="comp-status" class="text-[11px] text-center text-slate-400 mt-2">Upload any JPG/PNG photo or signature to compress it automatically.</p>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-2">
+                <button type="button" id="btn-comp-run" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold disabled:opacity-40" disabled><i class="fa-solid fa-compress"></i> Re-Compress</button>
+                <button type="button" id="btn-comp-download" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold disabled:opacity-40" disabled><i class="fa-solid fa-download"></i> Download JPG</button>
+                <button type="button" id="btn-comp-share" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold disabled:opacity-40" disabled><i class="fa-solid fa-share-nodes"></i> Share / Save to Gallery</button>
+                <button type="button" id="btn-comp-clear" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold disabled:opacity-40" disabled><i class="fa-solid fa-trash-can"></i> Clear</button>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 4: IMAGE TO PDF / MERGE ==================== -->
+        <section id="tab-merge" class="studio-tab hidden">
+            <div class="border-2 border-dashed border-slate-700 bg-slate-800/60 rounded-xl p-4 mb-3 text-center">
+                <label for="mergeInput" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold cursor-pointer active:scale-95 transition">
+                    <i class="fa-solid fa-images"></i> Add Images (JPG / PNG)
+                </label>
+                <input id="mergeInput" type="file" accept="image/*" multiple class="sr-only">
+                <p class="text-[11px] text-slate-400 mt-2">Select multiple photos/documents to merge into one clean PDF</p>
+            </div>
+
+            <div class="bg-slate-800/50 border border-slate-700/80 rounded-xl p-3.5 mb-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-200 mb-1">Page Size</label>
+                        <select id="merge-page-size" class="w-full px-2.5 py-1.5 border border-slate-600 rounded-lg text-xs bg-slate-950 text-white">
+                            <option value="a4">A4 (210 × 297 mm)</option>
+                            <option value="letter">Letter (215.9 × 279.4 mm)</option>
+                            <option value="fit">Fit to Image</option>
+                        </select>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs font-bold text-slate-200 mb-1"><span>Page Margin (mm)</span><span id="val-merge-margin">8 mm</span></div>
+                        <input id="merge-margin" type="range" min="0" max="20" value="8">
+                    </div>
+                </div>
+                <div id="merge-list" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+                <p id="merge-status" class="text-[11px] text-center text-slate-400 mt-2">No images added yet. Tap "Add Images" to begin.</p>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-2">
+                <button type="button" id="btn-merge-export" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold disabled:opacity-40" disabled><i class="fa-solid fa-file-pdf"></i> Export Merged PDF</button>
+                <button type="button" id="btn-merge-clear" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold disabled:opacity-40" disabled><i class="fa-solid fa-trash-can"></i> Clear All</button>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 5: PDF UNLOCK SAVER ==================== -->
+        <section id="tab-unlock" class="studio-tab hidden">
+            <div class="border-2 border-dashed border-slate-700 bg-slate-800/60 rounded-xl p-4 mb-3 text-center">
+                <label for="unlockPdfInput" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold cursor-pointer active:scale-95 transition">
+                    <i class="fa-solid fa-file-shield"></i> Select Protected PDF
+                </label>
+                <input id="unlockPdfInput" type="file" accept=".pdf,application/pdf" class="sr-only">
+                <p class="text-[11px] text-slate-400 mt-2">Enter the password once to unlock and save a clean password-free PDF copy.</p>
+            </div>
+
+            <div class="bg-slate-800/50 border border-slate-700/80 rounded-xl p-3.5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-200 mb-1">PDF Password</label>
+                        <input id="unlock-pwd-input" type="password" placeholder="e.g. ANIL1990" class="w-full px-3 py-2 border border-slate-600 rounded-lg text-xs bg-slate-950 text-white">
+                    </div>
+                    <button type="button" id="btn-unlock-save" class="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold disabled:opacity-40" disabled>
+                        <i class="fa-solid fa-unlock"></i> Unlock &amp; Save Clean PDF
+                    </button>
+                </div>
+                <p id="unlock-status" class="text-[11px] text-center text-slate-400 mt-2">Select a password-protected PDF (like e-Aadhaar or Bank Statement).</p>
+            </div>
+        </section>
+    </div>
+
+    <!-- Dedicated Print Sheet (visible only when printing) -->
+    <div id="print-sheet" aria-hidden="true">
+        <div class="print-cards-row">
+            <img id="print-front-img" class="print-card-img" alt="Card Front">
+            <img id="print-back-img" class="print-card-img" alt="Card Back">
+        </div>
+        <p class="print-cr80-footer">Standard CR80 PVC Card (85.60 mm × 53.98 mm) | 3.375 × 2.125 in | Print at 100% (Actual Size)</p>
+        <img id="print-passport-img" class="print-passport-img" alt="Passport Photo Sheet">
+    </div>
+
+    <!-- Password Modal -->
+    <div id="password-modal" class="no-print hidden fixed inset-0 z-50 bg-black/75 items-center justify-center p-4" aria-modal="true" role="dialog">
+        <div class="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-2xl overflow-hidden shadow-2xl">
+            <div class="bg-amber-500 text-slate-950 px-4 py-3 flex items-center justify-between font-bold text-sm">
+                <span>Enter PDF Password</span>
+                <button type="button" id="btn-close-modal" class="text-slate-950 text-lg leading-none" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="password-form" class="p-4">
+                <div class="bg-amber-500/10 border border-amber-500/30 rounded-lg p-2.5 text-[11px] text-amber-200 mb-3 leading-relaxed">
+                    <strong>UIDAI e-Aadhaar Password Format:</strong><br>
+                    First <strong>4 letters</strong> of your name in <strong>CAPITAL</strong> + <strong>Birth Year</strong>.<br>
+                    Example: <strong>ANIL KUMAR</strong>, Year <strong>1990</strong> &rarr; <strong>ANIL1990</strong>
+                </div>
+                <div class="relative mb-2">
+                    <input id="password-input" type="password" autocomplete="off" placeholder="Enter password (e.g. ANIL1990)" class="w-full px-3 py-2 pr-9 border border-slate-600 bg-slate-950 text-white rounded-lg text-xs">
+                    <button type="button" id="btn-toggle-pwd" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400" aria-label="Show password">
+                        <i id="pwd-eye-icon" class="fa-regular fa-eye"></i>
+                    </button>
+                </div>
+                <p id="password-error" class="hidden text-rose-400 text-xs font-semibold mb-2"></p>
+                <div class="flex gap-2">
+                    <button type="button" id="btn-cancel-modal" class="w-1/2 py-2 rounded-lg bg-slate-800 border border-slate-600 text-xs font-bold text-slate-200">Cancel</button>
+                    <button type="submit" id="btn-unlock-pdf" class="w-1/2 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">Unlock &amp; Crop</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Full-Screen Long-Press Image Preview Modal -->
+    <div id="image-preview-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-950/90 items-center justify-center p-4" aria-modal="true" role="dialog">
+        <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl overflow-hidden shadow-2xl">
+            <div class="bg-slate-800 text-white px-4 py-2.5 flex items-center justify-between text-xs font-bold">
+                <span><i class="fa-regular fa-image mr-1 text-amber-400"></i>Save to Gallery Preview</span>
+                <button type="button" id="btn-close-img-modal" class="text-white text-lg leading-none" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-3 text-center">
+                <p class="text-[11px] font-semibold text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-lg p-2 mb-2.5">
+                    Is image par ungli dabaye rakhein (<strong>Long-Press</strong>) aur <strong>'Download Image' / 'Save to Gallery'</strong> par tap karein.
+                </p>
+                <img id="preview-modal-img" alt="Save to Gallery Preview" class="max-w-full max-h-[60vh] mx-auto rounded border border-slate-600 bg-white">
+                <div class="flex justify-center gap-2 mt-3">
+                    <button type="button" id="btn-modal-download-again" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"><i class="fa-solid fa-download"></i> Download File</button>
+                    <button type="button" id="btn-modal-close-footer" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <button type="button" id="btn-scroll-top" class="no-print fixed bottom-4 right-4 z-40 w-10 h-10 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-lg flex items-center justify-center" aria-label="Scroll to top">
+        <i class="fa-solid fa-chevron-up"></i>
+    </button>
+
+    <div id="toast-box" class="no-print hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-lg text-xs font-semibold text-white shadow-xl max-w-[90vw] text-center pointer-events-none"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            function safeOn(el, evt, fn) {
+                if (!el) return;
+                el.addEventListener(evt, async (e) => {
+                    try {
+                        await fn(e);
+                    } catch (err) {
+                        console.error(err);
+                        showToast('Error: ' + (err && err.message ? err.message : err), 'error');
+                    }
+                });
+            }
+
+            function ensurePdfWorker() {
+                try {
+                    if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
+                        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+                            'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+                    }
+                } catch (e) {}
+            }
+            ensurePdfWorker();
+
+            function toggleActiveGroup(selector, activeBtn) {
+                document.querySelectorAll(selector).forEach((el) => {
+                    const isActive = el === activeBtn;
+                    el.classList.toggle('bg-amber-500', isActive);
+                    el.classList.toggle('text-slate-950', isActive);
+                    el.classList.toggle('border-amber-500', isActive);
+                    el.classList.toggle('bg-slate-800', !isActive);
+                    el.classList.toggle('text-slate-200', !isActive);
+                    el.classList.toggle('border-slate-600', !isActive);
+                });
+            }
+
+            // ==================== APPLICATION STATE ====================
+            const state = {
+                activeTab: 'cards',
+                selectedMode: 'auto',
+                detectedType: null,
+                masterPdfBytes: null,
+                hasCardRendered: false,
+                extractedText: '',
+                cardBrightness: 100,
+                cardContrast: 100,
+                cardSharpness: 0,
+                offsetX: 0,
+                offsetY: 0,
+                // Passport Photo
+                hasPassportPhoto: false,
+                ppSize: 'standard',
+                ppCount: 12,
+                ppSheet: 'a4',
+                ppBorder: true,
+                ppBg: 'original',
+                ppRemoveBg: false,
+                ppBgEngine: 'ai',
+                ppBgTol: 42,
+                ppBgFeather: 2,
+                ppStamp: false,
+                ppStampName: '',
+                ppStampDate: '',
+                ppBrightness: 108,
+                ppContrast: 112,
+                ppSaturation: 106,
+                ppSharpness: 35,
+                // KB Compressor
+                compSourceImg: null,
+                compBlobUrl: null,
+                // Merge PDF
+                mergeItems: [],
+                // Unlock PDF
+                unlockPdfBytes: null,
+                unlockFileName: 'unlocked.pdf'
+            };
+
+            const CARD_META = {
+                aadhaar:  { label: 'Aadhaar Card' },
+                voter:    { label: 'Voter ID (e-EPIC)' },
+                pan:      { label: 'PAN Card (NSDL/UTI)' },
+                ayushman: { label: 'Ayushman / ABHA Card' },
+                eshram:   { label: 'e-Shram / DL / RC' }
+            };
+            const CROP_PRESETS = {
+                aadhaar:  { fx: 0.062, bx: 0.517, y: 0.721, w: 0.421, h: 0.213 },
+                voter:    { fx: 0.012, bx: 0.525, y: 0.125, w: 0.450, h: 0.215 },
+                pan:      { fx: 0.055, bx: 0.515, y: 0.675, w: 0.428, h: 0.220 },
+                ayushman: { fx: 0.045, bx: 0.515, y: 0.120, w: 0.440, h: 0.260 },
+                eshram:   { fx: 0.045, bx: 0.515, y: 0.140, w: 0.440, h: 0.265 }
+            };
+
+            const baseFrontCanvas = document.createElement('canvas');
+            const baseBackCanvas = document.createElement('canvas');
+            const basePassportCanvas = document.createElement('canvas');
+            const enhancedPassportCanvas = document.createElement('canvas');
+
+            // ==================== TOAST & DOWNLOAD HELPERS ====================
+            const toastBox = document.getElementById('toast-box');
+            let toastTimer = null;
+            function showToast(msg, type = 'info') {
+                try {
+                    toastBox.className = 'no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-lg text-xs font-semibold text-white shadow-xl max-w-[90vw] text-center pointer-events-none';
+                    toastBox.style.backgroundColor = type === 'success' ? '#059669' : (type === 'error' ? '#e11d48' : '#1e293b');
+                    toastBox.textContent = msg;
+                    clearTimeout(toastTimer);
+                    toastTimer = setTimeout(() => toastBox.classList.add('hidden'), 3800);
+                } catch (e) {}
+            }
+
+            const imagePreviewModal = document.getElementById('image-preview-modal');
+            const previewModalImg = document.getElementById('preview-modal-img');
+            let lastModalBlob = null;
+            let lastModalFilename = 'download.png';
+
+            function closeImageModal() {
+                imagePreviewModal.classList.add('hidden');
+                imagePreviewModal.classList.remove('flex');
+                previewModalImg.removeAttribute('src');
+            }
+            safeOn(document.getElementById('btn-close-img-modal'), 'click', closeImageModal);
+            safeOn(document.getElementById('btn-modal-close-footer'), 'click', closeImageModal);
+            safeOn(imagePreviewModal, 'click', (e) => { if (e.target === imagePreviewModal) closeImageModal(); });
+            safeOn(document.getElementById('btn-modal-download-again'), 'click', () => {
+                if (lastModalBlob) smartDownloadBlob(lastModalBlob, lastModalFilename);
+            });
+
+            function smartDownloadBlob(blob, filename) {
+                try {
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = filename;
+                    a.style.display = 'none';
+                    document.body.appendChild(a);
+                    a.click();
+                    setTimeout(() => {
+                        try { document.body.removeChild(a); } catch (e) {}
+                        try { URL.revokeObjectURL(url); } catch (e) {}
+                    }, 4000);
+                    showToast(`Downloaded: ${filename} — Files/Downloads folder check karein.`, 'success');
+                } catch (e) {
+                    showToast('Download blocked here. Share / Save to Gallery try karein.', 'error');
+                }
+            }
+
+            async function shareOrPreviewBlob(blob, filename) {
+                lastModalBlob = blob;
+                lastModalFilename = filename;
+                try {
+                    const file = new File([blob], filename, { type: blob.type || 'image/png' });
+                    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                        await navigator.share({ files: [file], title: filename });
+                        showToast('Shared / Saved!', 'success');
+                        return;
+                    }
+                } catch (e) {
+                    if (e && e.name === 'AbortError') return;
+                }
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    previewModalImg.src = ev.target.result;
+                    imagePreviewModal.classList.remove('hidden');
+                    imagePreviewModal.classList.add('flex');
+                };
+                reader.readAsDataURL(blob);
+            }
+
+            // ==================== TOP NAVIGATION TABS ====================
+            const topTabs = document.querySelectorAll('.top-tab');
+            const studioTabs = document.querySelectorAll('.studio-tab');
+            topTabs.forEach((btn) => {
+                safeOn(btn, 'click', () => {
+                    const tab = btn.getAttribute('data-tab');
+                    state.activeTab = tab;
+                    topTabs.forEach((t) => {
+                        const active = t === btn;
+                        t.classList.toggle('bg-amber-500', active);
+                        t.classList.toggle('text-slate-950', active);
+                        t.classList.toggle('border-amber-500', active);
+                        t.classList.toggle('shadow-sm', active);
+                        t.classList.toggle('bg-slate-800', !active);
+                        t.classList.toggle('text-slate-200', !active);
+                        t.classList.toggle('border-slate-700', !active);
+                    });
+                    studioTabs.forEach((sec) => {
+                        sec.classList.toggle('hidden', sec.id !== `tab-${tab}`);
+                    });
+                });
+            });
+
+            // ==================== MODE PILLS (CARD CUTTER) ====================
+            const modePills = document.querySelectorAll('.mode-pill');
+            modePills.forEach((pill) => {
+                safeOn(pill, 'click', () => {
+                    state.selectedMode = pill.getAttribute('data-mode');
+                    modePills.forEach((p) => {
+                        const active = p === pill;
+                        p.classList.toggle('bg-amber-500', active);
+                        p.classList.toggle('text-slate-950', active);
+                        p.classList.toggle('border-amber-500', active);
+                        p.classList.toggle('bg-slate-800', !active);
+                        p.classList.toggle('text-slate-200', !active);
+                        p.classList.toggle('border-slate-700', !active);
+                    });
+                });
+            });
+
+            // ==================== IMAGE ENHANCE HELPER ====================
+            function applyImageEnhancements(srcCanvas, dstCanvas, brightness, contrast, saturation, sharpness) {
+                const w = srcCanvas.width, h = srcCanvas.height;
+                if (!w || !h) return;
+                dstCanvas.width = w; dstCanvas.height = h;
+                const ctx = dstCanvas.getContext('2d');
+                ctx.clearRect(0, 0, w, h);
+                if (brightness === 100 && contrast === 100 && saturation === 100 && sharpness === 0) {
+                    ctx.drawImage(srcCanvas, 0, 0);
+                    return;
+                }
+                ctx.filter = `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%)`;
+                ctx.drawImage(srcCanvas, 0, 0);
+                ctx.filter = 'none';
+                if (sharpness > 0) {
+                    try {
+                        const k = (sharpness / 100) * 0.55;
+                        const center = 1 + 4 * k;
+                        const imgData = ctx.getImageData(0, 0, w, h);
+                        const src = new Uint8ClampedArray(imgData.data);
+                        const dst = imgData.data;
+                        for (let y = 1; y < h - 1; y++) {
+                            for (let x = 1; x < w - 1; x++) {
+                                const i = (y * w + x) * 4;
+                                const top = i - w * 4, bot = i + w * 4, left = i - 4, right = i + 4;
+                                for (let c = 0; c < 3; c++) {
+                                    const v = src[i + c] * center - (src[top + c] + src[bot + c] + src[left + c] + src[right + c]) * k;
+                                    dst[i + c] = Math.max(0, Math.min(255, v));
+                                }
+                            }
+                        }
+                        ctx.putImageData(imgData, 0, 0);
+                    } catch (e) {}
+                }
+            }
+
+            // ==================== PDF.JS LOADER WITH FALLBACK ====================
+            async function openPdfBytes(uint8Bytes, password) {
+                if (!window.pdfjsLib) throw new Error('PDF.js not loaded yet. Check internet.');
+                ensurePdfWorker();
+                const opts = { data: uint8Bytes.slice(0), password: password || undefined, isEvalSupported: false };
+                try {
+                    return await window.pdfjsLib.getDocument(opts).promise;
+                } catch (err) {
+                    if (err && err.name === 'PasswordException') throw err;
+                    return await window.pdfjsLib.getDocument({
+                        data: uint8Bytes.slice(0),
+                        password: password || undefined,
+                        isEvalSupported: false,
+                        disableWorker: true
+                    }).promise;
+                }
+            }
+
+            // ==================== TAB 1: CARD CUTTER LOGIC ====================
+            const dropZone = document.getElementById('drop-zone');
+            const frontCanvas = document.getElementById('front-canvas');
+            const backCanvas = document.getElementById('back-canvas');
+            const printFrontImg = document.getElementById('print-front-img');
+            const printBackImg = document.getElementById('print-back-img');
+            const printPassportImg = document.getElementById('print-passport-img');
+            const detectedBadge = document.getElementById('detected-badge');
+            const detectedBadgeText = document.getElementById('detected-badge-text');
+            const previewStatus = document.getElementById('preview-status');
+            const extractedTextArea = document.getElementById('extracted-text-area');
+            const cardTextHint = document.getElementById('card-text-hint');
+            const btnCopyText = document.getElementById('btn-copy-text');
+            const copyBtnLabel = document.getElementById('copy-btn-label');
+
+            const btnPrintPaper = document.getElementById('btn-print-paper');
+            const btnPrintPvc = document.getElementById('btn-print-pvc');
+            const btnSavePdf = document.getElementById('btn-save-pdf');
+            const btnDownload = document.getElementById('btn-download');
+            const btnCardShare = document.getElementById('btn-card-share');
+            const btnDelete = document.getElementById('btn-delete');
+
+            function setCardControlsEnabled(on) {
+                btnPrintPaper.disabled = !on;
+                btnPrintPvc.disabled = !on;
+                btnSavePdf.disabled = !on;
+                btnDownload.disabled = !on;
+                btnCardShare.disabled = !on;
+                btnDelete.disabled = !on;
+            }
+
+            function drawEmptyCardPlaceholders() {
+                [{ c: frontCanvas, t: 'FRONT SIDE' }, { c: backCanvas, t: 'BACK SIDE' }].forEach(({ c, t }) => {
+                    c.width = 1011; c.height = 638;
+                    const ctx = c.getContext('2d');
+                    ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, 1011, 638);
+                    ctx.fillStyle = '#64748b'; ctx.font = 'bold 40px Inter, sans-serif';
+                    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    ctx.fillText(t, 505, 290);
+                    ctx.font = '24px Inter, sans-serif'; ctx.fillStyle = '#475569';
+                    ctx.fillText('85.60 mm × 53.98 mm (CR80)', 505, 348);
+                });
+            }
+
+            function renderCardCanvases() {
+                if (!state.hasCardRendered) {
+                    drawEmptyCardPlaceholders();
+                    printFrontImg.removeAttribute('src');
+                    printBackImg.removeAttribute('src');
+                    return;
+                }
+                applyImageEnhancements(baseFrontCanvas, frontCanvas, state.cardBrightness, state.cardContrast, 100, state.cardSharpness);
+                applyImageEnhancements(baseBackCanvas, backCanvas, state.cardBrightness, state.cardContrast, 100, state.cardSharpness);
+                try {
+                    printFrontImg.src = frontCanvas.toDataURL('image/png', 1.0);
+                    printBackImg.src = backCanvas.toDataURL('image/png', 1.0);
+                } catch (e) {}
+            }
+
+            function setDetectedBadge(cardType, isAuto = false) {
+                if (!cardType || !CARD_META[cardType]) {
+                    detectedBadge.classList.add('hidden');
+                    return;
+                }
+                detectedBadgeText.textContent = (isAuto ? 'Auto-Detected: ' : 'Selected: ') + CARD_META[cardType].label;
+                detectedBadge.classList.remove('hidden');
+            }
+
+            function trimWhitespace(sourceCanvas, padding = 0) {
+                try {
+                    const w = sourceCanvas.width, h = sourceCanvas.height;
+                    if (!w || !h) return sourceCanvas;
+                    const data = sourceCanvas.getContext('2d').getImageData(0, 0, w, h).data;
+                    const isCard = (x, y) => {
+                        const i = (y * w + x) * 4;
+                        return (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) <= 235;
+                    };
+                    const sampleW = Math.ceil(w / 2);
+                    const solidRow = (y) => {
+                        let hits = 0, run = 0, maxRun = 0;
+                        for (let x = 0; x < w; x += 2) {
+                            if (isCard(x, y)) { hits++; run++; if (run > maxRun) maxRun = run; } else run = 0;
+                        }
+                        return hits >= sampleW * 0.18 || maxRun >= sampleW * 0.25;
+                    };
+                    let top = 0; for (let y = 0; y < h; y++) { if (solidRow(y)) { top = y; break; } }
+                    let bottom = h - 1; for (let y = h - 1; y >= top; y--) { if (solidRow(y)) { bottom = y; break; } }
+                    const sampleH = Math.ceil(Math.max(1, bottom - top + 1) / 2);
+                    const solidCol = (x) => {
+                        let hits = 0, run = 0, maxRun = 0;
+                        for (let y = top; y <= bottom; y += 2) {
+                            if (isCard(x, y)) { hits++; run++; if (run > maxRun) maxRun = run; } else run = 0;
+                        }
+                        return hits >= sampleH * 0.18 || maxRun >= sampleH * 0.25;
+                    };
+                    let left = 0; for (let x = 0; x < w; x++) { if (solidCol(x)) { left = x; break; } }
+                    let right = w - 1; for (let x = w - 1; x >= left; x--) { if (solidCol(x)) { right = x; break; } }
+                    const pad = Math.max(0, padding);
+                    const cx = Math.max(0, left - pad), cy = Math.max(0, top - pad);
+                    const cw = Math.min(w - cx, (right - left + 1) + pad * 2);
+                    const ch = Math.min(h - cy, (bottom - top + 1) + pad * 2);
+                    if (cw <= 0 || ch <= 0) return sourceCanvas;
+                    const out = document.createElement('canvas');
+                    out.width = cw; out.height = ch;
+                    out.getContext('2d').drawImage(sourceCanvas, cx, cy, cw, ch, 0, 0, cw, ch);
+                    return out;
+                } catch (e) { return sourceCanvas; }
+            }
+
+            function strictBottomTrim(sourceCanvas, pad = 0) {
+                try {
+                    const w = sourceCanvas.width, h = sourceCanvas.height;
+                    if (!w || h <= 6) return sourceCanvas;
+                    const data = sourceCanvas.getContext('2d').getImageData(0, 0, w, h).data;
+                    const sampleW = Math.ceil(w / 2);
+                    let borderY = -1;
+                    for (let y = h - 1; y >= Math.floor(h * 0.65); y--) {
+                        let dark = 0;
+                        for (let x = 0; x < w; x += 2) {
+                            const i = (y * w + x) * 4;
+                            if ((0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) <= 140) dark++;
+                        }
+                        if (dark >= sampleW * 0.65) { borderY = y; break; }
+                    }
+                    let bottom = borderY !== -1 ? borderY : h - 1;
+                    if (borderY === -1) {
+                        for (let y = h - 1; y >= Math.floor(h * 0.5); y--) {
+                            let nw = 0;
+                            for (let x = 0; x < w; x += 2) {
+                                const i = (y * w + x) * 4;
+                                if ((0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) <= 235) nw++;
+                            }
+                            if (nw >= sampleW * 0.18) { bottom = y; break; }
+                        }
+                    }
+                    const newH = Math.min(h, bottom + 1 + Math.max(0, pad));
+                    if (h - newH > 0) {
+                        const out = document.createElement('canvas');
+                        out.width = w; out.height = newH;
+                        out.getContext('2d').drawImage(sourceCanvas, 0, 0, w, newH, 0, 0, w, newH);
+                        return out;
+                    }
+                    return sourceCanvas;
+                } catch (e) { return sourceCanvas; }
+            }
+
+            function detectCardTypeFromText(text) {
+                const u = (text || '').toUpperCase();
+                if (u.includes('ELECTION COMMISSION') || u.includes('E-EPIC') || u.includes('ELECTOR')) return 'voter';
+                if (u.includes('INCOME TAX') || u.includes('PERMANENT ACCOUNT NUMBER') || u.includes('NSDL') || u.includes('UTIITSL')) return 'pan';
+                if (u.includes('PM-JAY') || u.includes('AYUSHMAN') || u.includes('ABHA') || u.includes('NATIONAL HEALTH AUTHORITY')) return 'ayushman';
+                if (u.includes('E-SHRAM') || u.includes('MINISTRY OF LABOUR') || u.includes('UAN') || u.includes('DRIVING LICENCE') || u.includes('PARIVAHAN')) return 'eshram';
+                return 'aadhaar';
+            }
+
+            async function processPdfDocument(pdfDoc) {
+                const page = await pdfDoc.getPage(1);
+                const viewport = page.getViewport({ scale: 4.0 });
+                const full = document.createElement('canvas');
+                full.width = Math.round(viewport.width);
+                full.height = Math.round(viewport.height);
+                const fctx = full.getContext('2d');
+                fctx.fillStyle = '#fff'; fctx.fillRect(0, 0, full.width, full.height);
+                await page.render({ canvasContext: fctx, viewport }).promise;
+
+                let extracted = '';
+                try {
+                    const tc = await page.getTextContent();
+                    extracted = (tc.items || []).map((it) => (it.str || '').trim()).filter(Boolean).join(' ');
+                } catch (e) {}
+
+                const wasAuto = state.selectedMode === 'auto';
+                const cardType = wasAuto ? detectCardTypeFromText(extracted) : state.selectedMode;
+                state.detectedType = cardType;
+                const p = CROP_PRESETS[cardType] || CROP_PRESETS.aadhaar;
+
+                const cropHalf = (xFrac, target) => {
+                    const raw = document.createElement('canvas');
+                    const cw = Math.round(full.width * p.w);
+                    const ch = Math.round(full.height * p.h);
+                    raw.width = cw; raw.height = ch;
+                    raw.getContext('2d').drawImage(full, Math.round(full.width * xFrac), Math.round(full.height * p.y), cw, ch, 0, 0, cw, ch);
+                    const trimmed = strictBottomTrim(trimWhitespace(raw, 0), 0);
+                    target.width = trimmed.width; target.height = trimmed.height;
+                    target.getContext('2d').drawImage(trimmed, 0, 0);
+                };
+                cropHalf(p.fx, baseFrontCanvas);
+                cropHalf(p.bx, baseBackCanvas);
+
+                state.extractedText = extracted;
+                extractedTextArea.value = extracted;
+                btnCopyText.disabled = !extracted;
+                cardTextHint.textContent = extracted ? 'Select any text below or click Copy All Text.' : 'No embedded text found.';
+
+                state.hasCardRendered = true;
+                setDetectedBadge(cardType, wasAuto);
+                previewStatus.textContent = `Auto-cropped ${(CARD_META[cardType] || {}).label || 'Card'} ready (CR80 85.60 × 53.98 mm).`;
+                renderCardCanvases();
+                setCardControlsEnabled(true);
+                showToast(`${(CARD_META[cardType] || {}).label || 'Card'} auto-cropped!`, 'success');
+            }
+
+            // Password modal
+            const passwordModal = document.getElementById('password-modal');
+            const passwordForm = document.getElementById('password-form');
+            const passwordInput = document.getElementById('password-input');
+            const passwordError = document.getElementById('password-error');
+            const btnUnlockPdf = document.getElementById('btn-unlock-pdf');
+
+            function openPasswordModal(err = '') {
+                passwordModal.classList.remove('hidden');
+                passwordModal.classList.add('flex');
+                passwordError.textContent = err;
+                passwordError.classList.toggle('hidden', !err);
+                setTimeout(() => { try { passwordInput.focus(); } catch (e) {} }, 50);
+            }
+            function closePasswordModal() {
+                passwordModal.classList.add('hidden');
+                passwordModal.classList.remove('flex');
+                passwordError.classList.add('hidden');
+            }
+            safeOn(document.getElementById('btn-close-modal'), 'click', closePasswordModal);
+            safeOn(document.getElementById('btn-cancel-modal'), 'click', closePasswordModal);
+            safeOn(document.getElementById('btn-toggle-pwd'), 'click', () => {
+                const isPwd = passwordInput.type === 'password';
+                passwordInput.type = isPwd ? 'text' : 'password';
+                document.getElementById('pwd-eye-icon').className = isPwd ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
+            });
+
+            async function handlePdfFile(file) {
+                if (!file) return;
+                previewStatus.textContent = 'Loading PDF...';
+                state.masterPdfBytes = new Uint8Array(await file.arrayBuffer());
+                try {
+                    const pdfDoc = await openPdfBytes(state.masterPdfBytes, '');
+                    await processPdfDocument(pdfDoc);
+                } catch (err) {
+                    if (err && err.name === 'PasswordException') {
+                        previewStatus.textContent = 'Waiting for PDF password...';
+                        openPasswordModal('');
+                    } else {
+                        previewStatus.textContent = 'Could not open PDF.';
+                        showToast('PDF error: ' + (err.message || err), 'error');
+                    }
+                }
+            }
+
+            function handleCardImageFile(file) {
+                if (!file) return;
+                const r = new FileReader();
+                r.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const w = img.naturalWidth, h = img.naturalHeight;
+                        if (w > h * 1.4) {
+                            const half = Math.floor(w / 2);
+                            const rf = document.createElement('canvas'); rf.width = half; rf.height = h;
+                            rf.getContext('2d').drawImage(img, 0, 0, half, h, 0, 0, half, h);
+                            const tf = strictBottomTrim(trimWhitespace(rf, 0), 0);
+                            baseFrontCanvas.width = tf.width; baseFrontCanvas.height = tf.height;
+                            baseFrontCanvas.getContext('2d').drawImage(tf, 0, 0);
+
+                            const rb = document.createElement('canvas'); rb.width = w - half; rb.height = h;
+                            rb.getContext('2d').drawImage(img, half, 0, w - half, h, 0, 0, w - half, h);
+                            const tb = strictBottomTrim(trimWhitespace(rb, 0), 0);
+                            baseBackCanvas.width = tb.width; baseBackCanvas.height = tb.height;
+                            baseBackCanvas.getContext('2d').drawImage(tb, 0, 0);
+                        } else {
+                            baseFrontCanvas.width = w; baseFrontCanvas.height = h;
+                            baseFrontCanvas.getContext('2d').drawImage(img, 0, 0);
+                            baseBackCanvas.width = 1011; baseBackCanvas.height = 638;
+                            const b = baseBackCanvas.getContext('2d');
+                            b.fillStyle = '#f8fafc'; b.fillRect(0, 0, 1011, 638);
+                            b.fillStyle = '#94a3b8'; b.font = 'bold 34px Inter, sans-serif'; b.textAlign = 'center';
+                            b.fillText('BACK SIDE', 505, 320);
+                        }
+                        state.hasCardRendered = true;
+                        setDetectedBadge(state.selectedMode === 'auto' ? null : state.selectedMode, false);
+                        previewStatus.textContent = 'Photo fitted to CR80 PVC size (85.60 × 53.98 mm).';
+                        renderCardCanvases();
+                        setCardControlsEnabled(true);
+                        showToast('Card photo loaded!', 'success');
+                    };
+                    img.src = ev.target.result;
+                };
+                r.readAsDataURL(file);
+            }
+
+            safeOn(passwordForm, 'submit', async (e) => {
+                e.preventDefault();
+                if (!state.masterPdfBytes) return closePasswordModal();
+                const raw = (passwordInput.value || '').trim();
+                if (!raw) return openPasswordModal('Please enter the PDF password.');
+                btnUnlockPdf.disabled = true;
+                btnUnlockPdf.textContent = 'Unlocking...';
+                const tries = [raw, raw.toUpperCase(), raw.toLowerCase()].filter((v, i, a) => a.indexOf(v) === i);
+                let pdfDoc = null, allPwdErr = true;
+                try {
+                    for (const pwd of tries) {
+                        try { pdfDoc = await openPdfBytes(state.masterPdfBytes, pwd); break; }
+                        catch (err) { if (!err || err.name !== 'PasswordException') { allPwdErr = false; break; } }
+                    }
+                    if (pdfDoc) { closePasswordModal(); await processPdfDocument(pdfDoc); }
+                    else if (allPwdErr) openPasswordModal('Incorrect password. UIDAI example: ANIL1990.');
+                    else openPasswordModal('Unable to open this PDF.');
+                } finally {
+                    btnUnlockPdf.disabled = false;
+                    btnUnlockPdf.textContent = 'Unlock & Crop';
+                }
+            });
+
+            safeOn(document.getElementById('pdfInput'), 'change', (e) => {
+                if (e.target.files && e.target.files[0]) handlePdfFile(e.target.files[0]);
+            });
+            safeOn(document.getElementById('photoInput'), 'change', (e) => {
+                if (e.target.files && e.target.files[0]) handleCardImageFile(e.target.files[0]);
+            });
+
+            if (dropZone) {
+                ['dragenter', 'dragover'].forEach((evt) => {
+                    safeOn(dropZone, evt, (e) => {
+                        e.preventDefault();
+                        dropZone.classList.add('border-amber-500', 'bg-slate-800');
+                    });
+                });
+                ['dragleave', 'drop'].forEach((evt) => {
+                    safeOn(dropZone, evt, (e) => {
+                        e.preventDefault();
+                        dropZone.classList.remove('border-amber-500', 'bg-slate-800');
+                    });
+                });
+                safeOn(dropZone, 'drop', (e) => {
+                    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+                    if (!file) return;
+                    if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) handlePdfFile(file);
+                    else if (file.type.startsWith('image/')) handleCardImageFile(file);
+                });
+            }
+
+            function drawSampleCard(type, headColor, title, sub, footerColor, footerText, details) {
+                const w = 1011, h = 638;
+                [baseFrontCanvas, baseBackCanvas].forEach((c, idx) => {
+                    c.width = w; c.height = h;
+                    const ctx = c.getContext('2d');
+                    ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, w, h);
+                    ctx.fillStyle = headColor; ctx.fillRect(0, 0, w, 92);
+                    ctx.fillStyle = '#fff'; ctx.font = 'bold 30px Inter, sans-serif'; ctx.textAlign = 'center';
+                    ctx.fillText(idx === 0 ? title : sub, w / 2, 56);
+                    if (idx === 0) {
+                        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(50, 140, 200, 250);
+                        ctx.fillStyle = '#64748b'; ctx.font = 'bold 24px Inter, sans-serif'; ctx.fillText('PHOTO', 150, 272);
+                        ctx.textAlign = 'left'; ctx.fillStyle = '#0f172a';
+                        details.forEach((line, i) => {
+                            ctx.font = i === 0 ? 'bold 32px Inter, sans-serif' : '26px Inter, sans-serif';
+                            ctx.fillText(line, 285, 195 + i * 52);
+                        });
+                    } else {
+                        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(60, 140, 220, 220);
+                        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4; ctx.strokeRect(60, 140, 220, 220);
+                        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 26px Inter, sans-serif'; ctx.fillText('SAMPLE QR', 170, 260);
+                        ctx.textAlign = 'left'; ctx.font = 'bold 28px Inter, sans-serif'; ctx.fillText('Address / Details:', 320, 190);
+                        ctx.font = '24px Inter, sans-serif'; ctx.fillText('Sample Village / City, Demo State', 320, 236);
+                        ctx.fillText('PIN Code: 000000', 320, 276);
+                    }
+                    ctx.fillStyle = footerColor; ctx.fillRect(0, h - 72, w, 72);
+                    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = 'bold 26px Inter, sans-serif';
+                    ctx.fillText(footerText, w / 2, h - 27);
+                });
+                state.detectedType = type; state.hasCardRendered = true;
+                setDetectedBadge(type, true);
+                previewStatus.textContent = `Sample ${CARD_META[type].label} loaded (demo only).`;
+                state.extractedText = `${title}\n${details.join('\n')}`;
+                extractedTextArea.value = state.extractedText;
+                btnCopyText.disabled = false;
+                renderCardCanvases(); setCardControlsEnabled(true);
+                showToast(`${CARD_META[type].label} sample loaded!`, 'success');
+            }
+            safeOn(document.getElementById('btn-sample-aadhaar'), 'click', () =>
+                drawSampleCard('aadhaar', '#ff9933', 'GOVERNMENT OF INDIA (SAMPLE)', 'UIDAI AADHAAR (SAMPLE)', '#138808', 'XXXX XXXX XXXX • DEMO ONLY', ['Sample Citizen Name', 'DOB: 01/01/1995', 'Gender: MALE', 'ID: XXXX XXXX XXXX']));
+            safeOn(document.getElementById('btn-sample-voter'), 'click', () =>
+                drawSampleCard('voter', '#1e3a8a', 'ELECTION COMMISSION OF INDIA (SAMPLE)', 'e-EPIC DETAILS (SAMPLE)', '#16a34a', 'e-Electors Photo Identity Card • SAMPLE', ['EPIC: ABC0000000', 'Name: Sample Elector', 'Gender: MALE', 'DOB: 01/01/1990']));
+            safeOn(document.getElementById('btn-sample-pan'), 'click', () =>
+                drawSampleCard('pan', '#0284c7', 'INCOME TAX DEPARTMENT (SAMPLE)', 'NSDL / UTI e-PAN (SAMPLE)', '#0f172a', 'Permanent Account Number • SAMPLE', ['PAN: ABCDE1234F', 'Name: SAMPLE USER', 'Father: DEMO NAME', 'DOB: 01/01/1992']));
+            safeOn(document.getElementById('btn-sample-ayushman'), 'click', () =>
+                drawSampleCard('ayushman', '#ea580c', 'PM-JAY AYUSHMAN BHARAT (SAMPLE)', 'ABHA HEALTH ID (SAMPLE)', '#15803d', 'National Health Authority • SAMPLE', ['ABHA: 12-3456-7890-1234', 'Name: Sample Beneficiary', 'YOB: 1991 • Gender: F', 'Coverage: ₹5 Lakh']));
+            safeOn(document.getElementById('btn-sample-eshram'), 'click', () =>
+                drawSampleCard('eshram', '#7e22ce', 'e-SHRAM / DL / RC CARD (SAMPLE)', 'MINISTRY OF LABOUR / PARIVAHAN', '#1e293b', 'UAN / DL No: 0000-0000-0000 • SAMPLE', ['Name: Sample Worker', 'DOB: 15/08/1993', 'Blood Group: O+', 'State: Uttar Pradesh']));
+
+            const cardOffsetX = document.getElementById('card-offset-x');
+            const cardOffsetY = document.getElementById('card-offset-y');
+            function applyPrintOffset() {
+                state.offsetX = Number(cardOffsetX.value) || 0;
+                state.offsetY = Number(cardOffsetY.value) || 0;
+                document.getElementById('val-offset-x').textContent = `${state.offsetX} mm`;
+                document.getElementById('val-offset-y').textContent = `${state.offsetY} mm`;
+                document.documentElement.style.setProperty('--print-offset-x', `${state.offsetX}mm`);
+                document.documentElement.style.setProperty('--print-offset-y', `${state.offsetY}mm`);
+            }
+            safeOn(cardOffsetX, 'input', applyPrintOffset);
+            safeOn(cardOffsetY, 'input', applyPrintOffset);
+            safeOn(document.getElementById('btn-reset-offset'), 'click', () => { cardOffsetX.value = 0; cardOffsetY.value = 0; applyPrintOffset(); });
+
+            function triggerPrint(modeClass) {
+                document.body.classList.remove('print-paper', 'print-pvc', 'print-passport');
+                document.body.classList.add(modeClass);
+                try { window.print(); } catch (e) { showToast('Print blocked here. Open in Chrome or tap Save PDF.', 'error'); }
+            }
+            safeOn(btnPrintPaper, 'click', () => { if (state.hasCardRendered) { renderCardCanvases(); triggerPrint('print-paper'); } });
+            safeOn(btnPrintPvc, 'click', () => { if (state.hasCardRendered) { renderCardCanvases(); triggerPrint('print-pvc'); } });
+            safeOn(btnSavePdf, 'click', () => {
+                if (!state.hasCardRendered) return;
+                if (!window.jspdf || !window.jspdf.jsPDF) { showToast('jsPDF not loaded yet.', 'error'); return; }
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+                const cardW = 85.60, cardH = 53.98, gap = 3;
+                const startX = (210 - (cardW * 2 + gap)) / 2 + state.offsetX;
+                const startY = 18 + state.offsetY;
+                doc.addImage(frontCanvas.toDataURL('image/png', 1.0), 'PNG', startX, startY, cardW, cardH, undefined, 'FAST');
+                doc.addImage(backCanvas.toDataURL('image/png', 1.0), 'PNG', startX + cardW + gap, startY, cardW, cardH, undefined, 'FAST');
+                doc.setDrawColor(140, 140, 140); doc.setLineWidth(0.2);
+                doc.rect(startX, startY, cardW, cardH); doc.rect(startX + cardW + gap, startY, cardW, cardH);
+                doc.setFontSize(7.5); doc.setTextColor(75, 85, 99);
+                doc.text('Standard CR80 PVC Card (85.60 mm × 53.98 mm) | 3.375 × 2.125 in | Print at 100% (Actual Size)', 105, startY + cardH + 6, { align: 'center' });
+                smartDownloadBlob(doc.output('blob'), 'card-cr80-85.6x53.98mm-print.pdf');
+            });
+            function buildMergedCardCanvas() {
+                const cardW = 1011, cardH = 638, gap = 40;
+                const merged = document.createElement('canvas');
+                merged.width = cardW * 2 + gap; merged.height = cardH;
+                const ctx = merged.getContext('2d');
+                ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, merged.width, merged.height);
+                ctx.drawImage(frontCanvas, 0, 0, cardW, cardH);
+                ctx.drawImage(backCanvas, cardW + gap, 0, cardW, cardH);
+                return merged;
+            }
+            safeOn(btnDownload, 'click', () => {
+                if (!state.hasCardRendered) return;
+                buildMergedCardCanvas().toBlob((b) => { if (b) smartDownloadBlob(b, 'card-cr80-300dpi.png'); }, 'image/png', 1.0);
+            });
+            safeOn(btnCardShare, 'click', () => {
+                if (!state.hasCardRendered) return;
+                buildMergedCardCanvas().toBlob((b) => { if (b) shareOrPreviewBlob(b, 'card-cr80-300dpi.png'); }, 'image/png', 1.0);
+            });
+            safeOn(btnDelete, 'click', () => {
+                state.masterPdfBytes = null; state.detectedType = null; state.hasCardRendered = false;
+                document.getElementById('pdfInput').value = ''; document.getElementById('photoInput').value = '';
+                setDetectedBadge(null); previewStatus.textContent = 'Upload a card PDF/photo or click any Sample button above.';
+                state.extractedText = ''; extractedTextArea.value = ''; btnCopyText.disabled = true;
+                renderCardCanvases(); setCardControlsEnabled(false); showToast('Cleared!', 'info');
+            });
+
+            const sB = document.getElementById('slider-brightness');
+            const sC = document.getElementById('slider-contrast');
+            const sS = document.getElementById('slider-sharpness');
+            function onCardEnh() {
+                state.cardBrightness = +sB.value; state.cardContrast = +sC.value; state.cardSharpness = +sS.value;
+                document.getElementById('val-brightness').textContent = state.cardBrightness + '%';
+                document.getElementById('val-contrast').textContent = state.cardContrast + '%';
+                document.getElementById('val-sharpness').textContent = state.cardSharpness + '%';
+                renderCardCanvases();
+            }
+            [sB, sC, sS].forEach((el) => safeOn(el, 'input', onCardEnh));
+            safeOn(document.getElementById('btn-reset-enhance'), 'click', () => { sB.value = 100; sC.value = 100; sS.value = 0; onCardEnh(); });
+            safeOn(btnCopyText, 'click', () => {
+                if (!state.extractedText) return;
+                extractedTextArea.focus(); extractedTextArea.select();
+                if (document.execCommand('copy')) {
+                    copyBtnLabel.textContent = 'Copied!'; showToast('Text copied!', 'success');
+                    setTimeout(() => { copyBtnLabel.textContent = 'Copy All Text'; }, 1600);
+                }
+            });
+
+            // ==================== TAB 2: PASSPORT PHOTO MAKER ====================
+            const ppPreviewCanvas = document.getElementById('passport-preview-canvas');
+            const ppStatus = document.getElementById('passport-status');
+            const ppCountInput = document.getElementById('passport-count-input');
+            const ppBorderToggle = document.getElementById('pp-border-toggle');
+            const ppRemoveBgToggle = document.getElementById('pp-remove-bg-toggle');
+            const ppBgEngine = document.getElementById('pp-bg-engine');
+            const btnPpAiRemove = document.getElementById('btn-pp-ai-remove');
+            const ppAiBadge = document.getElementById('pp-ai-badge');
+            const ppAiBadgeIcon = document.getElementById('pp-ai-badge-icon');
+            const ppAiBadgeText = document.getElementById('pp-ai-badge-text');
+            const ppBgControls = document.getElementById('pp-bg-controls');
+            const ppBgTol = document.getElementById('pp-bg-tol');
+            const ppBgFeather = document.getElementById('pp-bg-feather');
+            const ppBgCustom = document.getElementById('pp-bg-custom');
+            const ppStampToggle = document.getElementById('pp-stamp-toggle');
+            const ppStampFields = document.getElementById('pp-stamp-fields');
+            const ppStampName = document.getElementById('pp-stamp-name');
+            const ppStampDate = document.getElementById('pp-stamp-date');
+
+            const btnPpPrint = document.getElementById('btn-pp-print');
+            const btnPpPdf = document.getElementById('btn-pp-pdf');
+            const btnPpDownload = document.getElementById('btn-pp-download');
+            const btnPpShare = document.getElementById('btn-pp-share');
+            const btnPpClear = document.getElementById('btn-pp-clear');
+
+            function setPpEnabled(on) {
+                btnPpPrint.disabled = !on; btnPpPdf.disabled = !on;
+                btnPpDownload.disabled = !on; btnPpShare.disabled = !on; btnPpClear.disabled = !on;
+            }
+            function setAiBadge(show, text, mode = 'loading') {
+                if (!ppAiBadge) return;
+                if (!show) { ppAiBadge.classList.add('hidden'); return; }
+                ppAiBadgeText.textContent = text;
+                ppAiBadge.classList.remove('hidden', 'bg-indigo-500/20', 'text-indigo-300', 'border-indigo-400/30', 'bg-emerald-500/20', 'text-emerald-300', 'border-emerald-400/30', 'bg-amber-500/20', 'text-amber-300', 'border-amber-400/30');
+                if (mode === 'done') {
+                    ppAiBadge.classList.add('bg-emerald-500/20', 'text-emerald-300', 'border-emerald-400/30');
+                    ppAiBadgeIcon.className = 'fa-solid fa-circle-check';
+                } else if (mode === 'warn') {
+                    ppAiBadge.classList.add('bg-amber-500/20', 'text-amber-300', 'border-amber-400/30');
+                    ppAiBadgeIcon.className = 'fa-solid fa-triangle-exclamation';
+                } else {
+                    ppAiBadge.classList.add('bg-indigo-500/20', 'text-indigo-300', 'border-indigo-400/30');
+                    ppAiBadgeIcon.className = 'fa-solid fa-spinner fa-spin';
+                }
+            }
+
+            const aiCutout = { model: null, maskCanvas: null, maskValid: false, busy: false };
+
+            function ensureMediaPipeScript() {
+                return new Promise((resolve, reject) => {
+                    if (window.SelfieSegmentation) return resolve(window.SelfieSegmentation);
+                    const existing = document.querySelector('script[data-mp-ss]');
+                    if (existing) {
+                        existing.addEventListener('load', () => window.SelfieSegmentation ? resolve(window.SelfieSegmentation) : reject(new Error('Model missing')));
+                        existing.addEventListener('error', () => reject(new Error('CDN failed')));
+                        return;
+                    }
+                    const s = document.createElement('script');
+                    s.src = 'https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js';
+                    s.crossOrigin = 'anonymous';
+                    s.setAttribute('data-mp-ss', '1');
+                    s.onload = () => window.SelfieSegmentation ? resolve(window.SelfieSegmentation) : reject(new Error('Model missing'));
+                    s.onerror = () => reject(new Error('CDN failed'));
+                    document.head.appendChild(s);
+                });
+            }
+
+            async function runAiSegmentation(forceRefresh = false) {
+                if (!state.hasPassportPhoto || aiCutout.busy) return false;
+                if (aiCutout.maskValid && aiCutout.maskCanvas && !forceRefresh) return true;
+                aiCutout.busy = true;
+                btnPpAiRemove.disabled = true;
+                setAiBadge(true, 'AI model loading...', 'loading');
+                try {
+                    const SelfieSegmentationCtor = await ensureMediaPipeScript();
+                    if (!aiCutout.model) {
+                        aiCutout.model = new SelfieSegmentationCtor({
+                            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/${file}`
+                        });
+                        aiCutout.model.setOptions({ modelSelection: 1 });
+                    }
+                    setAiBadge(true, 'Removing background...', 'loading');
+                    const maskCanvas = await new Promise((resolve, reject) => {
+                        const timer = setTimeout(() => reject(new Error('AI timeout')), 15000);
+                        aiCutout.model.onResults((results) => {
+                            clearTimeout(timer);
+                            try {
+                                const mc = document.createElement('canvas');
+                                mc.width = basePassportCanvas.width;
+                                mc.height = basePassportCanvas.height;
+                                mc.getContext('2d').drawImage(results.segmentationMask, 0, 0, mc.width, mc.height);
+                                resolve(mc);
+                            } catch (err) { reject(err); }
+                        });
+                        Promise.resolve(aiCutout.model.send({ image: basePassportCanvas })).catch((err) => {
+                            clearTimeout(timer);
+                            reject(err);
+                        });
+                    });
+                    aiCutout.maskCanvas = maskCanvas;
+                    aiCutout.maskValid = true;
+                    setAiBadge(true, 'AI Cutout Ready', 'done');
+                    return true;
+                } catch (e) {
+                    aiCutout.maskValid = false;
+                    setAiBadge(true, 'Offline Cutout Used', 'warn');
+                    showToast('AI model load nahi hua (offline/WebView) — Fast Color Cutout use ho raha hai.', 'info');
+                    return false;
+                } finally {
+                    aiCutout.busy = false;
+                    btnPpAiRemove.disabled = false;
+                }
+            }
+
+            function compositeWithAiMask(sourceCanvas, bgColor, featherRadius) {
+                const w = sourceCanvas.width, h = sourceCanvas.height;
+                const fg = document.createElement('canvas'); fg.width = w; fg.height = h;
+                const fctx = fg.getContext('2d'); fctx.drawImage(sourceCanvas, 0, 0, w, h);
+                const mask = document.createElement('canvas'); mask.width = w; mask.height = h;
+                const mctx = mask.getContext('2d');
+                if (featherRadius > 0) mctx.filter = `blur(${featherRadius * 0.9}px)`;
+                mctx.drawImage(aiCutout.maskCanvas, 0, 0, w, h); mctx.filter = 'none';
+                fctx.globalCompositeOperation = 'destination-in'; fctx.drawImage(mask, 0, 0, w, h);
+                fctx.globalCompositeOperation = 'source-over';
+                const out = document.createElement('canvas'); out.width = w; out.height = h;
+                const octx = out.getContext('2d');
+                octx.fillStyle = bgColor === 'original' ? '#ffffff' : bgColor;
+                octx.fillRect(0, 0, w, h); octx.drawImage(fg, 0, 0, w, h);
+                return out;
+            }
+
+            function drawEmptyPassportPlaceholder() {
+                ppPreviewCanvas.width = 620; ppPreviewCanvas.height = 420;
+                const ctx = ppPreviewCanvas.getContext('2d');
+                ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, 620, 420);
+                ctx.fillStyle = '#64748b'; ctx.font = 'bold 22px Inter, sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText('PASSPORT PHOTO SHEET PREVIEW', 310, 195);
+                ctx.font = '14px Inter, sans-serif'; ctx.fillStyle = '#475569';
+                ctx.fillText('A4: Strictly 6 Photos per Row @ 300 DPI', 310, 230);
+            }
+
+            function cropToPassportCanvas(img) {
+                const tw = 413, th = 531;
+                basePassportCanvas.width = tw; basePassportCanvas.height = th;
+                const ctx = basePassportCanvas.getContext('2d');
+                const ir = img.naturalWidth / img.naturalHeight, tr = tw / th;
+                let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+                if (ir > tr) { sw = Math.round(sh * tr); sx = Math.round((img.naturalWidth - sw) / 2); }
+                else { sh = Math.round(sw / tr); sy = Math.round((img.naturalHeight - sh) * 0.15); }
+                ctx.drawImage(img, sx, sy, sw, sh, 0, 0, tw, th);
+            }
+
+            function removePassportBackground(sourceCanvas, bgColor, tolerance, featherRadius) {
+                const w = sourceCanvas.width, h = sourceCanvas.height;
+                const out = document.createElement('canvas'); out.width = w; out.height = h;
+                const ctx = out.getContext('2d'); ctx.drawImage(sourceCanvas, 0, 0);
+                if (!w || !h || !bgColor || bgColor === 'original') return out;
+                try {
+                    const imgData = ctx.getImageData(0, 0, w, h), data = imgData.data;
+                    const samples = [];
+                    const stepX = Math.max(1, Math.floor(w / 24)), stepY = Math.max(1, Math.floor(h / 24));
+                    for (let x = 0; x < w; x += stepX) { const i = x * 4; samples.push([data[i], data[i + 1], data[i + 2]]); }
+                    for (let y = 0; y < Math.floor(h * 0.78); y += stepY) {
+                        const il = (y * w + 1) * 4, ir = (y * w + w - 2) * 4;
+                        samples.push([data[il], data[il + 1], data[il + 2]], [data[ir], data[ir + 1], data[ir + 2]]);
+                    }
+                    const minDist = (r, g, b) => {
+                        let best = 9999;
+                        for (let s = 0; s < samples.length; s++) {
+                            const dr = r - samples[s][0], dg = g - samples[s][1], db = b - samples[s][2];
+                            const d = Math.sqrt(0.30 * dr * dr + 0.59 * dg * dg + 0.11 * db * db);
+                            if (d < best) best = d;
+                        }
+                        return best;
+                    };
+                    const tol = Math.max(10, Math.min(110, tolerance));
+                    const visited = new Uint8Array(w * h), bgMask = new Uint8Array(w * h), queue = new Int32Array(w * h);
+                    let qH = 0, qT = 0;
+                    const push = (x, y) => { const idx = y * w + x; if (!visited[idx]) { visited[idx] = 1; queue[qT++] = idx; } };
+                    for (let x = 0; x < w; x++) push(x, 0);
+                    for (let y = 0; y < Math.floor(h * 0.92); y++) { push(0, y); push(w - 1, y); }
+                    const cx = w * 0.5, cy = h * 0.44, rx = w * 0.24, ry = h * 0.24;
+                    while (qH < qT) {
+                        const idx = queue[qH++], x = idx % w, y = (idx - x) / w, pi = idx * 4;
+                        const nx = (x - cx) / rx, ny = (y - cy) / ry;
+                        const localTol = (nx * nx + ny * ny < 1.0) ? tol * 0.45 : tol;
+                        if (minDist(data[pi], data[pi + 1], data[pi + 2]) <= localTol) {
+                            bgMask[idx] = 1;
+                            if (x > 0) push(x - 1, y);
+                            if (x < w - 1) push(x + 1, y);
+                            if (y > 0) push(x, y - 1);
+                            if (y < h - 1) push(x, y + 1);
+                        }
+                    }
+                    const hex = bgColor.replace('#', '');
+                    const br = parseInt(hex.slice(0, 2), 16) || 255;
+                    const bg = parseInt(hex.slice(2, 4), 16) || 255;
+                    const bb = parseInt(hex.slice(4, 6), 16) || 255;
+                    const fRad = Math.max(0, Math.min(5, featherRadius));
+                    for (let y = 0; y < h; y++) {
+                        for (let x = 0; x < w; x++) {
+                            const idx = y * w + x, pi = idx * 4;
+                            if (bgMask[idx]) {
+                                data[pi] = br; data[pi + 1] = bg; data[pi + 2] = bb;
+                            } else if (fRad > 0) {
+                                let bgC = 0, tot = 0;
+                                for (let dy = -fRad; dy <= fRad; dy++) {
+                                    const ny = y + dy; if (ny < 0 || ny >= h) continue;
+                                    for (let dx = -fRad; dx <= fRad; dx++) {
+                                        const nx = x + dx; if (nx < 0 || nx >= w) continue;
+                                        tot++; if (bgMask[ny * w + nx]) bgC++;
+                                    }
+                                }
+                                if (bgC > 0) {
+                                    const a = Math.min(0.88, (bgC / tot) * 1.15);
+                                    data[pi] = Math.round(data[pi] * (1 - a) + br * a);
+                                    data[pi + 1] = Math.round(data[pi + 1] * (1 - a) + bg * a);
+                                    data[pi + 2] = Math.round(data[pi + 2] * (1 - a) + bb * a);
+                                }
+                            }
+                        }
+                    }
+                    ctx.putImageData(imgData, 0, 0);
+                } catch (e) {}
+                return out;
+            }
+
+            function buildSinglePassport() {
+                applyImageEnhancements(basePassportCanvas, enhancedPassportCanvas, state.ppBrightness, state.ppContrast, state.ppSaturation, state.ppSharpness);
+                const w = enhancedPassportCanvas.width, h = enhancedPassportCanvas.height;
+                let proc = enhancedPassportCanvas;
+                if (state.ppRemoveBg && state.ppBg !== 'original') {
+                    if (state.ppBgEngine === 'ai' && aiCutout.maskValid && aiCutout.maskCanvas) {
+                        proc = compositeWithAiMask(enhancedPassportCanvas, state.ppBg, state.ppBgFeather);
+                    } else {
+                        proc = removePassportBackground(enhancedPassportCanvas, state.ppBg, state.ppBgTol, state.ppBgFeather);
+                    }
+                }
+                const out = document.createElement('canvas'); out.width = w; out.height = h;
+                const ctx = out.getContext('2d');
+                ctx.fillStyle = state.ppBg === 'original' ? '#fff' : state.ppBg;
+                ctx.fillRect(0, 0, w, h); ctx.drawImage(proc, 0, 0, w, h);
+                if (state.ppStamp && (state.ppStampName.trim() || state.ppStampDate.trim())) {
+                    const sh = Math.round(h * 0.16);
+                    ctx.fillStyle = '#fff'; ctx.fillRect(0, h - sh, w, sh);
+                    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2;
+                    ctx.beginPath(); ctx.moveTo(0, h - sh); ctx.lineTo(w, h - sh); ctx.stroke();
+                    ctx.fillStyle = '#0f172a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    const nm = state.ppStampName.trim().toUpperCase(), dt = state.ppStampDate.trim();
+                    if (nm && dt) {
+                        ctx.font = `bold ${Math.round(sh * 0.36)}px Inter, sans-serif`; ctx.fillText(nm, w / 2, h - sh * 0.68);
+                        ctx.font = `600 ${Math.round(sh * 0.30)}px Inter, sans-serif`; ctx.fillText(`DOP: ${dt}`, w / 2, h - sh * 0.28);
+                    } else {
+                        ctx.font = `bold ${Math.round(sh * 0.42)}px Inter, sans-serif`; ctx.fillText(nm || `DOP: ${dt}`, w / 2, h - sh / 2);
+                    }
+                }
+                return out;
+            }
+
+            function buildPassportSheet() {
+                const isA4 = state.ppSheet === 'a4';
+                const sheetW = isA4 ? 2480 : 1200, sheetH = isA4 ? 3508 : 1800;
+                const single = buildSinglePassport();
+                let photoW = isA4 ? 378 : 413, photoH = isA4 ? 486 : 531;
+                if (state.ppSize === 'stamp') { photoW = 236; photoH = 295; }
+                else if (state.ppSize === 'joint') { photoW = 590; photoH = 413; }
+                const gap = 30, marginX = isA4 ? 31 : 40, marginY = isA4 ? 60 : 40;
+                const maxCols = (isA4 && state.ppSize === 'standard') ? 6 : Math.max(1, Math.floor((sheetW - marginX * 2 + gap) / (photoW + gap)));
+                const sheet = document.createElement('canvas'); sheet.width = sheetW; sheet.height = sheetH;
+                const ctx = sheet.getContext('2d');
+                ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, sheetW, sheetH);
+                const startX = Math.max(marginX, Math.round((sheetW - (maxCols * photoW + (maxCols - 1) * gap)) / 2));
+                let drawn = 0;
+                for (let i = 0; i < state.ppCount; i++) {
+                    const col = i % maxCols, row = Math.floor(i / maxCols);
+                    const x = startX + col * (photoW + gap), y = marginY + row * (photoH + gap);
+                    if (y + photoH > sheetH - marginY) break;
+                    ctx.drawImage(single, x, y, photoW, photoH);
+                    if (state.ppBorder) { ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2; ctx.strokeRect(x, y, photoW, photoH); }
+                    drawn++;
+                }
+                return { canvas: sheet, drawn, cols: maxCols, sheetW, sheetH };
+            }
+
+            function renderPassportSheet() {
+                if (!state.hasPassportPhoto) { drawEmptyPassportPlaceholder(); return; }
+                const res = buildPassportSheet();
+                const scale = 620 / res.sheetW;
+                ppPreviewCanvas.width = 620;
+                ppPreviewCanvas.height = Math.round(res.sheetH * scale);
+                ppPreviewCanvas.getContext('2d').drawImage(res.canvas, 0, 0, ppPreviewCanvas.width, ppPreviewCanvas.height);
+                try { printPassportImg.src = res.canvas.toDataURL('image/png', 1.0); } catch (e) {}
+                ppStatus.textContent = `${res.drawn} photo(s) ready • ${res.cols} per row • ${state.ppSheet.toUpperCase()} @ 300 DPI Ultra-HD (${res.sheetW}×${res.sheetH} px)`;
+            }
+
+            document.querySelectorAll('.pp-size-btn').forEach((b) => safeOn(b, 'click', () => {
+                state.ppSize = b.dataset.size; toggleActiveGroup('.pp-size-btn', b); renderPassportSheet();
+            }));
+            document.querySelectorAll('.pp-sheet-btn').forEach((b) => safeOn(b, 'click', () => {
+                state.ppSheet = b.dataset.sheet; toggleActiveGroup('.pp-sheet-btn', b); renderPassportSheet();
+            }));
+            safeOn(ppBorderToggle, 'change', () => { state.ppBorder = ppBorderToggle.checked; renderPassportSheet(); });
+            document.querySelectorAll('.pp-count-btn').forEach((b) => safeOn(b, 'click', () => {
+                state.ppCount = Math.max(1, Math.min(48, +b.dataset.count || 12));
+                ppCountInput.value = state.ppCount; toggleActiveGroup('.pp-count-btn', b); renderPassportSheet();
+            }));
+            safeOn(ppCountInput, 'input', () => {
+                state.ppCount = Math.max(1, Math.min(48, +ppCountInput.value || 1));
+                document.querySelectorAll('.pp-count-btn').forEach((b) => {
+                    const match = +b.dataset.count === state.ppCount;
+                    b.classList.toggle('bg-amber-500', match); b.classList.toggle('text-slate-950', match); b.classList.toggle('border-amber-500', match);
+                    b.classList.toggle('bg-slate-800', !match); b.classList.toggle('text-slate-200', !match); b.classList.toggle('border-slate-600', !match);
+                });
+                renderPassportSheet();
+            });
+
+            document.querySelectorAll('.pp-bg-btn').forEach((b) => safeOn(b, 'click', async () => {
+                state.ppBg = b.dataset.bg;
+                document.querySelectorAll('.pp-bg-btn').forEach((x) => x.classList.toggle('active', x === b));
+                document.getElementById('pp-bg-label').textContent = b.title;
+                state.ppRemoveBg = state.ppBg !== 'original';
+                ppRemoveBgToggle.checked = state.ppRemoveBg;
+                ppBgControls.classList.toggle('hidden', !state.ppRemoveBg);
+                if (state.ppRemoveBg && state.ppBgEngine === 'ai' && state.hasPassportPhoto && !aiCutout.maskValid) {
+                    await runAiSegmentation(false);
+                }
+                renderPassportSheet();
+            }));
+            safeOn(ppBgCustom, 'input', async () => {
+                state.ppBg = ppBgCustom.value; state.ppRemoveBg = true; ppRemoveBgToggle.checked = true;
+                ppBgControls.classList.remove('hidden');
+                document.querySelectorAll('.pp-bg-btn').forEach((x) => x.classList.remove('active'));
+                document.getElementById('pp-bg-label').textContent = ppBgCustom.value.toUpperCase();
+                if (state.ppBgEngine === 'ai' && state.hasPassportPhoto && !aiCutout.maskValid) await runAiSegmentation(false);
+                renderPassportSheet();
+            });
+            safeOn(ppBgEngine, 'change', async () => {
+                state.ppBgEngine = ppBgEngine.value;
+                if (state.ppBgEngine === 'ai' && state.ppRemoveBg && state.hasPassportPhoto && !aiCutout.maskValid) await runAiSegmentation(false);
+                renderPassportSheet();
+            });
+            safeOn(btnPpAiRemove, 'click', async () => {
+                if (!state.hasPassportPhoto) { showToast('Pehle passport photo upload karein ya sample click karein.', 'error'); return; }
+                state.ppBgEngine = 'ai'; ppBgEngine.value = 'ai'; state.ppRemoveBg = true; ppRemoveBgToggle.checked = true;
+                ppBgControls.classList.remove('hidden');
+                if (state.ppBg === 'original') {
+                    state.ppBg = '#ffffff'; document.getElementById('pp-bg-label').textContent = 'White';
+                    document.querySelectorAll('.pp-bg-btn').forEach((x) => x.classList.toggle('active', x.dataset.bg === '#ffffff'));
+                }
+                await runAiSegmentation(true); renderPassportSheet();
+            });
+            safeOn(ppRemoveBgToggle, 'change', async () => {
+                state.ppRemoveBg = ppRemoveBgToggle.checked;
+                ppBgControls.classList.toggle('hidden', !state.ppRemoveBg);
+                if (state.ppRemoveBg && state.ppBg === 'original') {
+                    state.ppBg = '#ffffff'; document.getElementById('pp-bg-label').textContent = 'White';
+                    document.querySelectorAll('.pp-bg-btn').forEach((x) => x.classList.toggle('active', x.dataset.bg === '#ffffff'));
+                }
+                if (state.ppRemoveBg && state.ppBgEngine === 'ai' && state.hasPassportPhoto && !aiCutout.maskValid) await runAiSegmentation(false);
+                renderPassportSheet();
+            });
+            safeOn(ppBgTol, 'input', () => { state.ppBgTol = +ppBgTol.value; document.getElementById('val-pp-bg-tol').textContent = state.ppBgTol; renderPassportSheet(); });
+            safeOn(ppBgFeather, 'input', () => { state.ppBgFeather = +ppBgFeather.value; document.getElementById('val-pp-bg-feather').textContent = state.ppBgFeather; renderPassportSheet(); });
+            safeOn(ppStampToggle, 'change', () => { state.ppStamp = ppStampToggle.checked; ppStampFields.classList.toggle('hidden', !state.ppStamp); renderPassportSheet(); });
+            safeOn(ppStampName, 'input', () => { state.ppStampName = ppStampName.value; renderPassportSheet(); });
+            safeOn(ppStampDate, 'input', () => { state.ppStampDate = ppStampDate.value; renderPassportSheet(); });
+
+            const ppB = document.getElementById('pp-brightness'), ppC = document.getElementById('pp-contrast'), ppSat = document.getElementById('pp-saturation'), ppSh = document.getElementById('pp-sharpness');
+            function syncPpEnh() {
+                state.ppBrightness = +ppB.value; state.ppContrast = +ppC.value; state.ppSaturation = +ppSat.value; state.ppSharpness = +ppSh.value;
+                document.getElementById('val-pp-brightness').textContent = state.ppBrightness + '%';
+                document.getElementById('val-pp-contrast').textContent = state.ppContrast + '%';
+                document.getElementById('val-pp-saturation').textContent = state.ppSaturation + '%';
+                document.getElementById('val-pp-sharpness').textContent = state.ppSharpness + '%';
+                renderPassportSheet();
+            }
+            [ppB, ppC, ppSat, ppSh].forEach((el) => safeOn(el, 'input', syncPpEnh));
+            safeOn(document.getElementById('btn-pp-auto-enhance'), 'click', () => { ppB.value = 108; ppC.value = 112; ppSat.value = 106; ppSh.value = 35; syncPpEnh(); });
+            safeOn(document.getElementById('btn-pp-reset-enhance'), 'click', () => { ppB.value = 100; ppC.value = 100; ppSat.value = 100; ppSh.value = 0; syncPpEnh(); });
+
+            safeOn(document.getElementById('passportPhotoInput'), 'change', (e) => {
+                const file = e.target.files && e.target.files[0]; if (!file) return;
+                const r = new FileReader();
+                r.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        aiCutout.maskValid = false; aiCutout.maskCanvas = null; setAiBadge(false, '');
+                        cropToPassportCanvas(img); state.hasPassportPhoto = true; setPpEnabled(true); renderPassportSheet(); showToast('Passport photo ready!', 'success');
+                    };
+                    img.src = ev.target.result;
+                };
+                r.readAsDataURL(file);
+            });
+            safeOn(document.getElementById('btn-sample-passport'), 'click', () => {
+                aiCutout.maskValid = false; aiCutout.maskCanvas = null; setAiBadge(false, '');
+                basePassportCanvas.width = 413; basePassportCanvas.height = 531;
+                const ctx = basePassportCanvas.getContext('2d');
+                ctx.fillStyle = '#dbeafe'; ctx.fillRect(0, 0, 413, 531);
+                ctx.fillStyle = '#1e3a8a'; ctx.beginPath(); ctx.arc(206, 510, 150, Math.PI, 0); ctx.fill();
+                ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(160, 390); ctx.lineTo(206, 465); ctx.lineTo(252, 390); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = '#f5cfa0'; ctx.fillRect(178, 325, 56, 75);
+                ctx.beginPath(); ctx.ellipse(206, 232, 82, 102, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#1f2937'; ctx.beginPath(); ctx.arc(206, 200, 84, Math.PI, 0); ctx.fill();
+                ctx.fillStyle = '#111827'; ctx.beginPath(); ctx.arc(176, 224, 6, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(236, 224, 6, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(206, 272, 26, 0.2, Math.PI - 0.2); ctx.stroke();
+                state.hasPassportPhoto = true; setPpEnabled(true); renderPassportSheet(); showToast('Sample passport photo loaded!', 'success');
+            });
+
+            safeOn(btnPpPrint, 'click', () => { if (state.hasPassportPhoto) { renderPassportSheet(); triggerPrint('print-passport'); } });
+            safeOn(btnPpPdf, 'click', () => {
+                if (!state.hasPassportPhoto) return;
+                if (!window.jspdf || !window.jspdf.jsPDF) { showToast('jsPDF not loaded yet.', 'error'); return; }
+                const isA4 = state.ppSheet === 'a4';
+                const res = buildPassportSheet();
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: isA4 ? 'a4' : [101.6, 152.4] });
+                doc.addImage(res.canvas.toDataURL('image/png', 1.0), 'PNG', 0, 0, isA4 ? 210 : 101.6, isA4 ? 297 : 152.4, undefined, 'FAST');
+                smartDownloadBlob(doc.output('blob'), `passport-photos-${state.ppCount}-${state.ppSheet}.pdf`);
+            });
+            safeOn(btnPpDownload, 'click', () => {
+                if (!state.hasPassportPhoto) return;
+                buildPassportSheet().canvas.toBlob((b) => { if (b) smartDownloadBlob(b, `passport-photos-${state.ppCount}-${state.ppSheet}-300dpi.png`); }, 'image/png', 1.0);
+            });
+            safeOn(btnPpShare, 'click', () => {
+                if (!state.hasPassportPhoto) return;
+                buildPassportSheet().canvas.toBlob((b) => { if (b) shareOrPreviewBlob(b, `passport-photos-${state.ppCount}-${state.ppSheet}-300dpi.png`); }, 'image/png', 1.0);
+            });
+            safeOn(btnPpClear, 'click', () => {
+                state.hasPassportPhoto = false; aiCutout.maskValid = false; aiCutout.maskCanvas = null; setAiBadge(false, '');
+                document.getElementById('passportPhotoInput').value = '';
+                drawEmptyPassportPlaceholder(); setPpEnabled(false);
+                ppStatus.textContent = 'Upload a photo or click "Try Passport Sample" to build a 300 DPI Ultra-HD sheet.';
+            });
+
+            // ==================== TAB 3: KB COMPRESSOR ====================
+            const compTargetKb = document.getElementById('comp-target-kb');
+            const compOrigEl = document.getElementById('comp-orig-size');
+            const compNewEl = document.getElementById('comp-new-size');
+            const compPreview = document.getElementById('comp-preview-img');
+            const compStatus = document.getElementById('comp-status');
+            const btnCompRun = document.getElementById('btn-comp-run');
+            const btnCompDl = document.getElementById('btn-comp-download');
+            const btnCompShare = document.getElementById('btn-comp-share');
+            const btnCompClear = document.getElementById('btn-comp-clear');
+            let compLastBlob = null;
+
+            async function runCompression() {
+                if (!state.compSourceImg) return;
+                const targetBytes = Math.max(5, Number(compTargetKb.value) || 45) * 1024;
+                document.getElementById('val-comp-kb').textContent = (targetBytes / 1024) + ' KB';
+                let w = state.compSourceImg.naturalWidth, h = state.compSourceImg.naturalHeight;
+                const maxW = Number(document.getElementById('comp-max-w').value) || 0;
+                const maxH = Number(document.getElementById('comp-max-h').value) || 0;
+                if (maxW && w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
+                if (maxH && h > maxH) { w = Math.round(w * (maxH / h)); h = maxH; }
+                const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h;
+                const ctx = canvas.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+                ctx.drawImage(state.compSourceImg, 0, 0, w, h);
+                const toBlob = (q) => new Promise((res) => canvas.toBlob(res, 'image/jpeg', q));
+                let lo = 0.08, hi = 0.96, best = null;
+                for (let i = 0; i < 8; i++) {
+                    const mid = (lo + hi) / 2, b = await toBlob(mid);
+                    if (b.size <= targetBytes) { best = b; lo = mid; } else hi = mid;
+                }
+                compLastBlob = best || await toBlob(0.08);
+                if (state.compBlobUrl) URL.revokeObjectURL(state.compBlobUrl);
+                state.compBlobUrl = URL.createObjectURL(compLastBlob);
+                compPreview.src = state.compBlobUrl; compPreview.classList.remove('hidden');
+                compNewEl.textContent = (compLastBlob.size / 1024).toFixed(1) + ' KB';
+                compStatus.textContent = `Compressed to ${(compLastBlob.size / 1024).toFixed(1)} KB (${w}×${h} px JPEG).`;
+                btnCompDl.disabled = false; btnCompShare.disabled = false;
+            }
+            document.querySelectorAll('.comp-preset-btn').forEach((b) => safeOn(b, 'click', () => {
+                compTargetKb.value = b.dataset.kb; toggleActiveGroup('.comp-preset-btn', b); if (state.compSourceImg) runCompression();
+            }));
+            safeOn(document.getElementById('compInput'), 'change', (e) => {
+                const file = e.target.files && e.target.files[0]; if (!file) return;
+                compOrigEl.textContent = (file.size / 1024).toFixed(1) + ' KB';
+                const r = new FileReader();
+                r.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => { state.compSourceImg = img; btnCompRun.disabled = false; btnCompClear.disabled = false; runCompression(); showToast('Compressed!', 'success'); };
+                    img.src = ev.target.result;
+                };
+                r.readAsDataURL(file);
+            });
+            safeOn(btnCompRun, 'click', runCompression);
+            safeOn(btnCompDl, 'click', () => { if (compLastBlob) smartDownloadBlob(compLastBlob, `compressed-${compTargetKb.value}kb.jpg`); });
+            safeOn(btnCompShare, 'click', () => { if (compLastBlob) shareOrPreviewBlob(compLastBlob, `compressed-${compTargetKb.value}kb.jpg`); });
+            safeOn(btnCompClear, 'click', () => {
+                state.compSourceImg = null; compLastBlob = null; compOrigEl.textContent = '—'; compNewEl.textContent = '—';
+                compPreview.classList.add('hidden'); btnCompRun.disabled = true; btnCompDl.disabled = true; btnCompShare.disabled = true; btnCompClear.disabled = true;
+            });
+
+            // ==================== TAB 4: IMAGE TO PDF / MERGE ====================
+            const mergeListEl = document.getElementById('merge-list');
+            const mergeStatus = document.getElementById('merge-status');
+            const mergeMargin = document.getElementById('merge-margin');
+            const btnMergeExport = document.getElementById('btn-merge-export');
+            const btnMergeClear = document.getElementById('btn-merge-clear');
+            safeOn(mergeMargin, 'input', () => { document.getElementById('val-merge-margin').textContent = mergeMargin.value + ' mm'; });
+
+            function renderMergeList() {
+                mergeListEl.innerHTML = '';
+                state.mergeItems.forEach((it, idx) => {
+                    const div = document.createElement('div');
+                    div.className = 'bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-center';
+                    div.innerHTML = `<img src="${it.dataUrl}" class="w-full h-20 object-cover rounded bg-slate-800" alt="Page ${idx + 1}">
+                        <div class="text-[10px] font-bold text-slate-200 truncate mt-1">${idx + 1}. ${it.name}</div>
+                        <div class="flex justify-center gap-1 mt-1">
+                            <button type="button" data-act="up" data-i="${idx}" class="px-1.5 py-0.5 rounded bg-slate-700 text-white text-[10px]" ${idx === 0 ? 'disabled' : ''}>◀</button>
+                            <button type="button" data-act="dn" data-i="${idx}" class="px-1.5 py-0.5 rounded bg-slate-700 text-white text-[10px]" ${idx === state.mergeItems.length - 1 ? 'disabled' : ''}>▶</button>
+                            <button type="button" data-act="rm" data-i="${idx}" class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px]">✕</button>
+                        </div>`;
+                    mergeListEl.appendChild(div);
+                });
+                const has = state.mergeItems.length > 0;
+                btnMergeExport.disabled = !has; btnMergeClear.disabled = !has;
+                mergeStatus.textContent = has ? `${state.mergeItems.length} image(s) ready to merge.` : 'No images added yet.';
+            }
+            safeOn(mergeListEl, 'click', (e) => {
+                const btn = e.target.closest('button[data-act]'); if (!btn) return;
+                const i = +btn.dataset.i, act = btn.dataset.act;
+                if (act === 'rm') state.mergeItems.splice(i, 1);
+                else if (act === 'up' && i > 0) [state.mergeItems[i - 1], state.mergeItems[i]] = [state.mergeItems[i], state.mergeItems[i - 1]];
+                else if (act === 'dn' && i < state.mergeItems.length - 1) [state.mergeItems[i + 1], state.mergeItems[i]] = [state.mergeItems[i], state.mergeItems[i + 1]];
+                renderMergeList();
+            });
+            safeOn(document.getElementById('mergeInput'), 'change', (e) => {
+                Array.from(e.target.files || []).forEach((file) => {
+                    const r = new FileReader();
+                    r.onload = (ev) => {
+                        const img = new Image();
+                        img.onload = () => { state.mergeItems.push({ name: file.name, dataUrl: ev.target.result, img }); renderMergeList(); };
+                        img.src = ev.target.result;
+                    };
+                    r.readAsDataURL(file);
+                });
+                e.target.value = '';
+            });
+            safeOn(btnMergeExport, 'click', () => {
+                if (!state.mergeItems.length) return;
+                if (!window.jspdf || !window.jspdf.jsPDF) { showToast('jsPDF not loaded yet.', 'error'); return; }
+                const { jsPDF } = window.jspdf;
+                const mode = document.getElementById('merge-page-size').value, m = +mergeMargin.value || 0;
+                let doc = null;
+                state.mergeItems.forEach((it, idx) => {
+                    const iw = it.img.naturalWidth, ih = it.img.naturalHeight;
+                    if (mode === 'fit') {
+                        const pw = Math.max(40, iw * 0.264583 + m * 2), ph = Math.max(40, ih * 0.264583 + m * 2);
+                        if (idx === 0) doc = new jsPDF({ orientation: pw > ph ? 'landscape' : 'portrait', unit: 'mm', format: [pw, ph] });
+                        else doc.addPage([pw, ph], pw > ph ? 'landscape' : 'portrait');
+                        doc.addImage(it.dataUrl, 'JPEG', m, m, pw - m * 2, ph - m * 2, undefined, 'FAST');
+                    } else {
+                        const pageFmt = mode === 'letter' ? 'letter' : 'a4';
+                        const pageW = mode === 'letter' ? 215.9 : 210;
+                        const pageH = mode === 'letter' ? 279.4 : 297;
+                        if (idx === 0) doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: pageFmt });
+                        else doc.addPage(pageFmt, 'portrait');
+                        const scale = Math.min((pageW - m * 2) / iw, (pageH - m * 2) / ih);
+                        const dw = iw * scale, dh = ih * scale;
+                        doc.addImage(it.dataUrl, 'JPEG', (pageW - dw) / 2, (pageH - dh) / 2, dw, dh, undefined, 'FAST');
+                    }
+                });
+                smartDownloadBlob(doc.output('blob'), 'merged-documents.pdf');
+            });
+            safeOn(btnMergeClear, 'click', () => { state.mergeItems = []; renderMergeList(); });
+
+            // ==================== TAB 5: PDF UNLOCK SAVER ====================
+            const unlockPwdInput = document.getElementById('unlock-pwd-input');
+            const unlockStatus = document.getElementById('unlock-status');
+            const btnUnlockSave = document.getElementById('btn-unlock-save');
+            safeOn(document.getElementById('unlockPdfInput'), 'change', async (e) => {
+                const file = e.target.files && e.target.files[0]; if (!file) return;
+                state.unlockPdfBytes = new Uint8Array(await file.arrayBuffer());
+                state.unlockFileName = file.name.replace(/\.pdf$/i, '') + '-unlocked.pdf';
+                btnUnlockSave.disabled = false;
+                unlockStatus.textContent = `Loaded "${file.name}". Enter password and click Unlock & Save.`;
+            });
+            safeOn(btnUnlockSave, 'click', async () => {
+                if (!state.unlockPdfBytes) return;
+                if (!window.jspdf || !window.jspdf.jsPDF) { showToast('jsPDF not loaded yet.', 'error'); return; }
+                const raw = (unlockPwdInput.value || '').trim();
+                const tries = raw ? [raw, raw.toUpperCase(), raw.toLowerCase()].filter((v, i, a) => a.indexOf(v) === i) : [''];
+                btnUnlockSave.disabled = true; unlockStatus.textContent = 'Unlocking & rendering pages...';
+                try {
+                    let pdfDoc = null;
+                    for (const pwd of tries) {
+                        try { pdfDoc = await openPdfBytes(state.unlockPdfBytes, pwd); break; }
+                        catch (err) { if (!err || err.name !== 'PasswordException') break; }
+                    }
+                    if (!pdfDoc) { unlockStatus.textContent = 'Incorrect password. Try again.'; showToast('Incorrect password.', 'error'); return; }
+                    const { jsPDF } = window.jspdf; let doc = null;
+                    for (let p = 1; p <= pdfDoc.numPages; p++) {
+                        const page = await pdfDoc.getPage(p), vp = page.getViewport({ scale: 2.0 });
+                        const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+                        const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+                        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+                        const pw = c.width * 0.264583 / 2, ph = c.height * 0.264583 / 2;
+                        if (p === 1) doc = new jsPDF({ orientation: pw > ph ? 'landscape' : 'portrait', unit: 'mm', format: [pw, ph] });
+                        else doc.addPage([pw, ph], pw > ph ? 'landscape' : 'portrait');
+                        doc.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pw, ph, undefined, 'FAST');
+                    }
+                    smartDownloadBlob(doc.output('blob'), state.unlockFileName);
+                    unlockStatus.textContent = `Saved password-free PDF: ${state.unlockFileName} (${pdfDoc.numPages} page(s)).`;
+                } finally {
+                    btnUnlockSave.disabled = false;
+                }
+            });
+
+            safeOn(document.getElementById('btn-scroll-top'), 'click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+            // Initialize placeholders
+            drawEmptyCardPlaceholders();
+            drawEmptyPassportPlaceholder();
+            setCardControlsEnabled(false);
+            setPpEnabled(false);
+        });
+    </script>
+</body>
+</html>
